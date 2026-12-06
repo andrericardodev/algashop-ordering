@@ -1,0 +1,27 @@
+package com.algashop.ordering.domain.exception;
+
+public class ErrorMessages {
+
+    private ErrorMessages() {}
+
+    public static final String VALIDATION_ERROR_ID_IS_NULL = "Id cannot be null";
+
+    public static final String VALIDATION_ERROR_BIRTHDATE_MUST_IN_PAST = "BirthDate must be a past date";
+
+    public static final String VALIDATION_ERROR_FULLNAME_IS_NULL = "FullName cannot be null";
+    public static final String VALIDATION_ERROR_FULLNAME_IS_BLANK = "FullName cannot be blank";
+
+    public static final String VALIDATION_ERROR_EMAIL_IS_NULL = "Email cannot be null";
+    public static final String VALIDATION_ERROR_EMAIL_IS_INVALID = "Email is invalid";
+
+    public static final String VALIDATION_ERROR_PHONE_IS_NULL = "Phone cannot be null";
+
+    public static final String VALIDATION_ERROR_DOCUMENT_IS_NULL = "Document cannot be null";
+
+    public static final String VALIDATION_ERROR_ARCHIVED_IS_NULL = "Archived cannot be null";
+
+    public static final String VALIDATION_ERROR_REGISTERED_AT_IS_NULL = "RegisteredAt cannot be null";
+
+    public static final String ERROR_CUSTOMER_ARCHIVED = "Customer is archived and cannot be changed";
+
+}
