@@ -16,25 +16,26 @@ public class OrderItem {
     private OrderItemId id;
     private OrderId orderId;
     private ProductId productId;
-    private ProductName name;
+    private ProductName productName;
     private Money price;
     private Quantity quantity;
     private Money totalAmount;
 
     @Builder(builderClassName = "BrandNewOrderItemBuilder", builderMethodName = "brandNew")
-    private static OrderItem createBrandNew(OrderId orderId, ProductId productId, ProductName name, Money price,
+    private static OrderItem createBrandNew(OrderId orderId, ProductId productId, ProductName productName, Money price,
                                             Quantity quantity) {
         Objects.requireNonNull(price, VALIDATION_ERROR_PRICE_IS_NULL);
-        return new OrderItem(new OrderItemId(), orderId, productId, name, price, quantity, price.multiply(quantity));
+        return new OrderItem(new OrderItemId(), orderId, productId, productName, price, quantity,
+                price.multiply(quantity));
     }
 
     @Builder(builderClassName = "ExistingOrderItemBuilder", builderMethodName = "existing")
-    private OrderItem(OrderItemId id, OrderId orderId, ProductId productId, ProductName name, Money price,
+    private OrderItem(OrderItemId id, OrderId orderId, ProductId productId, ProductName productName, Money price,
                       Quantity quantity, Money totalAmount) {
         this.setId(id);
         this.setOrderId(orderId);
         this.setProductId(productId);
-        this.setName(name);
+        this.setProductName(productName);
         this.setPrice(price);
         this.setQuantity(quantity);
         this.setTotalAmount(totalAmount);
@@ -58,8 +59,8 @@ public class OrderItem {
         return productId;
     }
 
-    public ProductName name() {
-        return name;
+    public ProductName productName() {
+        return productName;
     }
 
     public Money price() {
@@ -89,9 +90,9 @@ public class OrderItem {
         this.productId = productId;
     }
 
-    private void setName(ProductName name) {
-        Objects.requireNonNull(name, VALIDATION_ERROR_PRODUCT_NAME_IS_NULL);
-        this.name = name;
+    private void setProductName(ProductName productName) {
+        Objects.requireNonNull(productName, VALIDATION_ERROR_PRODUCT_NAME_IS_NULL);
+        this.productName = productName;
     }
 
     private void setPrice(Money price) {

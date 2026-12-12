@@ -19,7 +19,7 @@ class OrderItemTest {
         assertThat(item.id()).isNotNull();
         assertThat(item.orderId()).isEqualTo(ORDER_ID);
         assertThat(item.productId()).isEqualTo(PRODUCT_ID);
-        assertThat(item.name()).isEqualTo(PRODUCT_NAME);
+        assertThat(item.productName()).isEqualTo(PRODUCT_NAME);
         assertThat(item.price()).isEqualTo(PRICE);
         assertThat(item.quantity()).isEqualTo(QUANTITY);
         assertThat(item.totalAmount()).isEqualTo(new Money("201.00"));
@@ -61,7 +61,8 @@ class OrderItemTest {
     void shouldCompareById() {
         OrderItemId id = new OrderItemId();
         OrderItem.ExistingOrderItemBuilder builder = OrderItem.existing().id(id).orderId(ORDER_ID)
-                .productId(PRODUCT_ID).name(PRODUCT_NAME).price(PRICE).quantity(QUANTITY).totalAmount(new Money("201.00"));
+                .productId(PRODUCT_ID).productName(PRODUCT_NAME).price(PRICE).quantity(QUANTITY)
+                .totalAmount(new Money("201.00"));
         OrderItem item = builder.build();
 
         assertThat(item).isEqualTo(builder.price(Money.ZERO).build())

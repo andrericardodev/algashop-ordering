@@ -41,7 +41,7 @@ public final class OrderTestDataBuilder {
     }
 
     public static OrderItem.BrandNewOrderItemBuilder brandNewItem() {
-        return OrderItem.brandNew().orderId(ORDER_ID).productId(PRODUCT_ID).name(PRODUCT_NAME).price(PRICE)
+        return OrderItem.brandNew().orderId(ORDER_ID).productId(PRODUCT_ID).productName(PRODUCT_NAME).price(PRICE)
                 .quantity(QUANTITY);
     }
 

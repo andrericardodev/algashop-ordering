@@ -75,7 +75,7 @@ public class Order {
         this.items.add(OrderItem.brandNew()
                 .orderId(this.id())
                 .productId(product.id())
-                .name(product.name())
+                .productName(product.name())
                 .price(product.price())
                 .quantity(quantity)
                 .build());
