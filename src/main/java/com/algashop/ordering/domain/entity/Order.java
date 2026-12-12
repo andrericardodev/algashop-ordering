@@ -110,7 +110,7 @@ public class Order {
         Objects.requireNonNull(shipping, VALIDATION_ERROR_SHIPPING_INFO_IS_NULL);
         Objects.requireNonNull(shippingCost, VALIDATION_ERROR_SHIPPING_COST_IS_NULL);
         Objects.requireNonNull(expectedDeliveryDate, VALIDATION_ERROR_EXPECTED_DELIVERY_DATE_IS_NULL);
-        if (expectedDeliveryDate.isBefore(LocalDate.now())) {
+        if (expectedDeliveryDate.isBefore(LocalDate.now(ZoneOffset.UTC))) {
             throw new IllegalArgumentException(VALIDATION_ERROR_EXPECTED_DELIVERY_DATE_IN_PAST);
         }
         this.setShipping(shipping);
@@ -120,27 +120,23 @@ public class Order {
     }
 
     public void place() {
-        this.verifyIfStatusCanChangeTo(OrderStatus.PLACED);
         this.verifyIfReadyToBePlaced();
-        this.setStatus(OrderStatus.PLACED);
+        this.changeStatus(OrderStatus.PLACED);
         this.setPlacedAt(OffsetDateTime.now(ZoneOffset.UTC));
     }
 
     public void markAsPaid() {
-        this.verifyIfStatusCanChangeTo(OrderStatus.PAID);
-        this.setStatus(OrderStatus.PAID);
+        this.changeStatus(OrderStatus.PAID);
         this.setPaidAt(OffsetDateTime.now(ZoneOffset.UTC));
     }
 
     public void markAsReady() {
-        this.verifyIfStatusCanChangeTo(OrderStatus.READY);
-        this.setStatus(OrderStatus.READY);
+        this.changeStatus(OrderStatus.READY);
         this.setReadyAt(OffsetDateTime.now(ZoneOffset.UTC));
     }
 
     public void cancel() {
-        this.verifyIfStatusCanChangeTo(OrderStatus.CANCELED);
-        this.setStatus(OrderStatus.CANCELED);
+        this.changeStatus(OrderStatus.CANCELED);
         this.setCanceledAt(OffsetDateTime.now(ZoneOffset.UTC));
     }
 
@@ -192,6 +188,11 @@ public class Order {
         if (!this.isDraft()) {
             throw new OrderNotEditableException(this.id(), this.status());
         }
+    }
+
+    private void changeStatus(OrderStatus newStatus) {
+        this.verifyIfStatusCanChangeTo(newStatus);
+        this.setStatus(newStatus);
     }
 
     private void verifyIfStatusCanChangeTo(OrderStatus newStatus) {
