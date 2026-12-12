@@ -5,13 +5,14 @@ import com.fasterxml.uuid.impl.TimeBasedEpochRandomGenerator;
 
 import java.util.UUID;
 
-public class IdGenerator {
+public final class IdGenerator {
 
-    private static final TimeBasedEpochRandomGenerator timeBasedEpochRandomGenerator = Generators.timeBasedEpochRandomGenerator();
+    private static final TimeBasedEpochRandomGenerator TIME_BASED_EPOCH_RANDOM_GENERATOR =
+            Generators.timeBasedEpochRandomGenerator();
 
-    public IdGenerator() {}
+    private IdGenerator() {}
 
     public static UUID generateTimeBasedUUID() {
-        return timeBasedEpochRandomGenerator.generate();
+        return TIME_BASED_EPOCH_RANDOM_GENERATOR.generate();
     }
 }

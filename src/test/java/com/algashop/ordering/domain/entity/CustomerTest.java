@@ -1,180 +1,159 @@
 package com.algashop.ordering.domain.entity;
 
 import com.algashop.ordering.domain.exception.CustomerArchivedException;
-import com.algashop.ordering.domain.utility.IdGenerator;
+import com.algashop.ordering.domain.valueobject.BirthDate;
+import com.algashop.ordering.domain.valueobject.CustomerId;
+import com.algashop.ordering.domain.valueobject.Document;
+import com.algashop.ordering.domain.valueobject.Email;
+import com.algashop.ordering.domain.valueobject.FullName;
+import com.algashop.ordering.domain.valueobject.LoyaltyPoints;
+import com.algashop.ordering.domain.valueobject.Phone;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.util.UUID;
+import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 
 import static com.algashop.ordering.domain.exception.ErrorMessages.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
-import static org.assertj.core.api.Assertions.assertThatNoException;
+import static org.junit.jupiter.api.Named.named;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 class CustomerTest {
 
-    private static final String FULL_NAME = "John Doe";
-    private static final LocalDate BIRTH_DATE = LocalDate.of(1991, 7, 5);
-    private static final String EMAIL = "john.doe@gmail.com";
-    private static final String PHONE = "478-256-2504";
-    private static final String DOCUMENT = "255-08-0578";
+    private static final FullName FULL_NAME = new FullName("John", "Doe");
+    private static final BirthDate BIRTH_DATE = new BirthDate(LocalDate.of(1991, 7, 5));
+    private static final Email EMAIL = new Email("john.doe@gmail.com");
+    private static final Phone PHONE = new Phone("478-256-2504");
+    private static final Document DOCUMENT = new Document("255-08-0578");
+    private static final FullName ANONYMOUS = new FullName("Anonymous", "Anonymous");
+    private static final Phone ANONYMOUS_PHONE = new Phone("000-000-0000");
 
-    private final UUID id = IdGenerator.generateTimeBasedUUID();
+    private final CustomerId id = new CustomerId();
     private final OffsetDateTime registeredAt = OffsetDateTime.now();
 
+    private Customer.BrandNewCustomerBuilder brandNewCustomerBuilder() {
+        return Customer.brandNew()
+                .fullName(FULL_NAME)
+                .birthDate(BIRTH_DATE)
+                .email(EMAIL)
+                .phone(PHONE)
+                .document(DOCUMENT)
+                .promotionNotificationsAllowed(true);
+    }
+
+    private Customer.ExistingCustomerBuilder existingCustomerBuilder() {
+        return Customer.existing()
+                .id(id)
+                .fullName(FULL_NAME)
+                .birthDate(BIRTH_DATE)
+                .email(EMAIL)
+                .phone(PHONE)
+                .document(DOCUMENT)
+                .promotionNotificationsAllowed(true)
+                .archived(false)
+                .registeredAt(registeredAt)
+                .loyaltyPoints(LoyaltyPoints.ZERO);
+    }
+
     private Customer newCustomer() {
-        return new Customer(id, FULL_NAME, BIRTH_DATE, EMAIL, PHONE, DOCUMENT,
-                true, registeredAt);
+        return brandNewCustomerBuilder().build();
+    }
+
+    private Customer existingCustomer(LoyaltyPoints loyaltyPoints) {
+        return existingCustomerBuilder().loyaltyPoints(loyaltyPoints).build();
     }
 
     @Nested
     class Creation {
 
         @Test
-        void shouldCreateNewCustomerWithDefaults() {
-            Customer customer = new Customer(id, FULL_NAME, BIRTH_DATE, EMAIL, PHONE, DOCUMENT, false, registeredAt);
+        void shouldCreateBrandNewCustomerWithDefaults() {
+            OffsetDateTime before = OffsetDateTime.now();
 
-            assertThat(customer.id()).isEqualTo(id);
+            Customer customer = brandNewCustomerBuilder().promotionNotificationsAllowed(false).build();
+
+            assertThat(customer.id()).isNotNull();
             assertThat(customer.fullName()).isEqualTo(FULL_NAME);
             assertThat(customer.birthDate()).isEqualTo(BIRTH_DATE);
             assertThat(customer.email()).isEqualTo(EMAIL);
             assertThat(customer.phone()).isEqualTo(PHONE);
             assertThat(customer.document()).isEqualTo(DOCUMENT);
             assertThat(customer.isPromotionNotificationsAllowed()).isFalse();
-            assertThat(customer.registeredAt()).isEqualTo(registeredAt);
+            assertThat(customer.registeredAt())
+                    .isAfterOrEqualTo(before)
+                    .isBeforeOrEqualTo(OffsetDateTime.now());
             assertThat(customer.isArchived()).isFalse();
             assertThat(customer.archivedAt()).isNull();
-            assertThat(customer.loyaltyPoints()).isZero();
+            assertThat(customer.loyaltyPoints()).isEqualTo(LoyaltyPoints.ZERO);
         }
 
         @Test
-        void shouldCreateCustomerWithAllFields() {
-            OffsetDateTime archivedAt = registeredAt.plusDays(10);
+        void shouldGenerateDifferentIdsForBrandNewCustomers() {
+            assertThat(newCustomer().id()).isNotEqualTo(newCustomer().id());
+        }
 
-            Customer customer = new Customer(id, FULL_NAME, BIRTH_DATE, EMAIL, PHONE, DOCUMENT,
-                    true, true, registeredAt, archivedAt, 15);
+        @Test
+        void shouldCreateExistingCustomerWithAllFields() {
+            OffsetDateTime archivedAt = registeredAt.plusDays(10);
+            LoyaltyPoints loyaltyPoints = new LoyaltyPoints(15);
+
+            Customer customer = existingCustomerBuilder()
+                    .archived(true)
+                    .archivedAt(archivedAt)
+                    .loyaltyPoints(loyaltyPoints)
+                    .build();
 
             assertThat(customer.id()).isEqualTo(id);
             assertThat(customer.isPromotionNotificationsAllowed()).isTrue();
             assertThat(customer.isArchived()).isTrue();
             assertThat(customer.registeredAt()).isEqualTo(registeredAt);
             assertThat(customer.archivedAt()).isEqualTo(archivedAt);
-            assertThat(customer.loyaltyPoints()).isEqualTo(15);
+            assertThat(customer.loyaltyPoints()).isEqualTo(loyaltyPoints);
         }
 
         @Test
         void shouldAcceptNullBirthDate() {
-            Customer customer = new Customer(id, FULL_NAME, null, EMAIL, PHONE,
-                    DOCUMENT, true, registeredAt);
+            Customer customer = brandNewCustomerBuilder().birthDate(null).build();
 
             assertThat(customer.birthDate()).isNull();
         }
 
-        @Test
-        void shouldAcceptBirthDateToday() {
-            LocalDate today = LocalDate.now();
-
-            assertThatNoException().isThrownBy(() -> new Customer(id, FULL_NAME,
-                    today, EMAIL, PHONE, DOCUMENT, true, registeredAt));
+        static Stream<Arguments> requiredFieldsSetToNull() {
+            return Stream.of(
+                    nullField("id", b -> b.id(null), VALIDATION_ERROR_ID_IS_NULL),
+                    nullField("fullName", b -> b.fullName(null), VALIDATION_ERROR_FULLNAME_IS_NULL),
+                    nullField("email", b -> b.email(null), VALIDATION_ERROR_EMAIL_IS_NULL),
+                    nullField("phone", b -> b.phone(null), VALIDATION_ERROR_PHONE_IS_NULL),
+                    nullField("document", b -> b.document(null), VALIDATION_ERROR_DOCUMENT_IS_NULL),
+                    nullField("archived", b -> b.archived(null), VALIDATION_ERROR_ARCHIVED_IS_NULL),
+                    nullField("registeredAt", b -> b.registeredAt(null), VALIDATION_ERROR_REGISTERED_AT_IS_NULL),
+                    nullField("loyaltyPoints", b -> b.loyaltyPoints(null), VALIDATION_ERROR_LOYALTY_POINTS_IS_NULL)
+            );
         }
 
-        @Test
-        void shouldFailWhenIdIsNull() {
+        private static Arguments nullField(String field, UnaryOperator<Customer.ExistingCustomerBuilder> nullifier,
+                                           String expectedMessage) {
+            return arguments(named(field, nullifier), expectedMessage);
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("requiredFieldsSetToNull")
+        void shouldFailWhenRequiredFieldIsNull(UnaryOperator<Customer.ExistingCustomerBuilder> nullifier,
+                                               String expectedMessage) {
+            Customer.ExistingCustomerBuilder builder = nullifier.apply(existingCustomerBuilder());
+
             assertThatExceptionOfType(NullPointerException.class)
-                    .isThrownBy(() -> new Customer(null, FULL_NAME, BIRTH_DATE, EMAIL, PHONE, DOCUMENT,
-                            true, registeredAt))
-                    .withMessage(VALIDATION_ERROR_ID_IS_NULL);
-        }
-
-        @Test
-        void shouldFailWhenFullNameIsNull() {
-            assertThatExceptionOfType(NullPointerException.class)
-                    .isThrownBy(() -> new Customer(id, null, BIRTH_DATE, EMAIL,
-                            PHONE, DOCUMENT, true, registeredAt))
-                    .withMessage(VALIDATION_ERROR_FULLNAME_IS_NULL);
-        }
-
-        @ParameterizedTest
-        @ValueSource(strings = {"", " ", "   \t"})
-        void shouldFailWhenFullNameIsBlank(String fullName) {
-            assertThatExceptionOfType(IllegalArgumentException.class)
-                    .isThrownBy(() -> new Customer(id, fullName, BIRTH_DATE, EMAIL,
-                            PHONE, DOCUMENT, true, registeredAt))
-                    .withMessage(VALIDATION_ERROR_FULLNAME_IS_BLANK);
-        }
-
-        @Test
-        void shouldFailWhenBirthDateIsInTheFuture() {
-            LocalDate tomorrow = LocalDate.now().plusDays(1);
-
-            assertThatExceptionOfType(IllegalArgumentException.class)
-                    .isThrownBy(() -> new Customer(id, FULL_NAME,
-                            tomorrow, EMAIL, PHONE, DOCUMENT, true, registeredAt))
-                    .withMessage(VALIDATION_ERROR_BIRTHDATE_MUST_IN_PAST);
-        }
-
-        @Test
-        void shouldFailWhenEmailIsNull() {
-            assertThatExceptionOfType(NullPointerException.class)
-                    .isThrownBy(() -> new Customer(id, FULL_NAME, BIRTH_DATE, null,
-                            PHONE, DOCUMENT, true, registeredAt))
-                    .withMessage(VALIDATION_ERROR_EMAIL_IS_NULL);
-        }
-
-        @ParameterizedTest
-        @ValueSource(strings = {"", "  "})
-        void shouldFailWhenEmailIsBlank(String email) {
-            assertThatExceptionOfType(IllegalArgumentException.class)
-                    .isThrownBy(() -> new Customer(id, FULL_NAME, BIRTH_DATE, email,
-                            PHONE, DOCUMENT, true, registeredAt))
-                    .withMessage(VALIDATION_ERROR_EMAIL_IS_INVALID);
-        }
-
-        @ParameterizedTest
-        @ValueSource(strings = {"invalid", "john@", "@gmail.com", "john doe@gmail.com", "john@gmail"})
-        void shouldFailWhenEmailIsInvalid(String email) {
-            assertThatExceptionOfType(IllegalArgumentException.class)
-                    .isThrownBy(() -> new Customer(id, FULL_NAME, BIRTH_DATE, email,
-                            PHONE, DOCUMENT, true, registeredAt))
-                    .withMessage(VALIDATION_ERROR_EMAIL_IS_INVALID);
-        }
-
-        @Test
-        void shouldFailWhenPhoneIsNull() {
-            assertThatExceptionOfType(NullPointerException.class)
-                    .isThrownBy(() -> new Customer(id, FULL_NAME, BIRTH_DATE, EMAIL,
-                            null, DOCUMENT, true, registeredAt))
-                    .withMessage(VALIDATION_ERROR_PHONE_IS_NULL);
-        }
-
-        @Test
-        void shouldFailWhenDocumentIsNull() {
-            assertThatExceptionOfType(NullPointerException.class)
-                    .isThrownBy(() -> new Customer(id, FULL_NAME, BIRTH_DATE, EMAIL,
-                            PHONE, null, true, registeredAt))
-                    .withMessage(VALIDATION_ERROR_DOCUMENT_IS_NULL);
-        }
-
-        @Test
-        void shouldFailWhenRegisteredAtIsNull() {
-            assertThatExceptionOfType(NullPointerException.class)
-                    .isThrownBy(() -> new Customer(id, FULL_NAME, BIRTH_DATE, EMAIL,
-                            PHONE, DOCUMENT, true, null))
-                    .withMessage(VALIDATION_ERROR_REGISTERED_AT_IS_NULL);
-        }
-
-        @Test
-        void shouldFailWhenArchivedIsNull() {
-            assertThatExceptionOfType(NullPointerException.class)
-                    .isThrownBy(() -> new Customer(id, FULL_NAME, BIRTH_DATE, EMAIL,
-                            PHONE, DOCUMENT, true, null, registeredAt, null, 0))
-                    .withMessage(VALIDATION_ERROR_ARCHIVED_IS_NULL);
+                    .isThrownBy(builder::build)
+                    .withMessage(expectedMessage);
         }
     }
 
@@ -183,8 +162,7 @@ class CustomerTest {
 
         @Test
         void shouldEnablePromotionNotifications() {
-            Customer customer = new Customer(id, FULL_NAME, BIRTH_DATE, EMAIL,
-                    PHONE, DOCUMENT, false, registeredAt);
+            Customer customer = brandNewCustomerBuilder().promotionNotificationsAllowed(false).build();
 
             customer.enablePromotionNotifications();
 
@@ -207,10 +185,11 @@ class CustomerTest {
         @Test
         void shouldChangeName() {
             Customer customer = newCustomer();
+            FullName newName = new FullName("Jane", "Doe");
 
-            customer.changeName("Jane Doe");
+            customer.changeName(newName);
 
-            assertThat(customer.fullName()).isEqualTo("Jane Doe");
+            assertThat(customer.fullName()).isEqualTo(newName);
         }
 
         @Test
@@ -222,16 +201,6 @@ class CustomerTest {
                     .withMessage(VALIDATION_ERROR_FULLNAME_IS_NULL);
             assertThat(customer.fullName()).isEqualTo(FULL_NAME);
         }
-
-        @Test
-        void shouldFailWhenNewNameIsBlank() {
-            Customer customer = newCustomer();
-
-            assertThatExceptionOfType(IllegalArgumentException.class)
-                    .isThrownBy(() -> customer.changeName("  "))
-                    .withMessage(VALIDATION_ERROR_FULLNAME_IS_BLANK);
-            assertThat(customer.fullName()).isEqualTo(FULL_NAME);
-        }
     }
 
     @Nested
@@ -240,10 +209,11 @@ class CustomerTest {
         @Test
         void shouldChangeEmail() {
             Customer customer = newCustomer();
+            Email newEmail = new Email("jane.doe@gmail.com");
 
-            customer.changeEmail("jane.doe@gmail.com");
+            customer.changeEmail(newEmail);
 
-            assertThat(customer.email()).isEqualTo("jane.doe@gmail.com");
+            assertThat(customer.email()).isEqualTo(newEmail);
         }
 
         @Test
@@ -255,17 +225,6 @@ class CustomerTest {
                     .withMessage(VALIDATION_ERROR_EMAIL_IS_NULL);
             assertThat(customer.email()).isEqualTo(EMAIL);
         }
-
-        @ParameterizedTest
-        @ValueSource(strings = {"", "  ", "invalid", "john@", "@gmail.com", "john doe@gmail.com", "john@gmail"})
-        void shouldFailWhenNewEmailIsInvalid(String email) {
-            Customer customer = newCustomer();
-
-            assertThatExceptionOfType(IllegalArgumentException.class)
-                    .isThrownBy(() -> customer.changeEmail(email))
-                    .withMessage(VALIDATION_ERROR_EMAIL_IS_INVALID);
-            assertThat(customer.email()).isEqualTo(EMAIL);
-        }
     }
 
     @Nested
@@ -274,10 +233,11 @@ class CustomerTest {
         @Test
         void shouldChangePhone() {
             Customer customer = newCustomer();
+            Phone newPhone = new Phone("123-456-7890");
 
-            customer.changePhone("123-456-7890");
+            customer.changePhone(newPhone);
 
-            assertThat(customer.phone()).isEqualTo("123-456-7890");
+            assertThat(customer.phone()).isEqualTo(newPhone);
         }
 
         @Test
@@ -292,26 +252,25 @@ class CustomerTest {
     }
 
     @Nested
-    class LoyaltyPoints {
+    class AddLoyaltyPoints {
 
         @Test
         void shouldAddLoyaltyPoints() {
             Customer customer = newCustomer();
 
-            customer.addLoyaltyPoints(10);
+            customer.addLoyaltyPoints(new LoyaltyPoints(10));
 
-            assertThat(customer.loyaltyPoints()).isEqualTo(10);
+            assertThat(customer.loyaltyPoints()).isEqualTo(new LoyaltyPoints(10));
         }
 
         @Test
         void shouldAccumulateLoyaltyPoints() {
-            Customer customer = new Customer(id, FULL_NAME, BIRTH_DATE, EMAIL, PHONE, DOCUMENT,
-                    true, false, registeredAt, null, 15);
+            Customer customer = existingCustomer(new LoyaltyPoints(15));
 
-            customer.addLoyaltyPoints(10);
-            customer.addLoyaltyPoints(5);
+            customer.addLoyaltyPoints(new LoyaltyPoints(10));
+            customer.addLoyaltyPoints(new LoyaltyPoints(5));
 
-            assertThat(customer.loyaltyPoints()).isEqualTo(30);
+            assertThat(customer.loyaltyPoints()).isEqualTo(new LoyaltyPoints(30));
         }
 
         @Test
@@ -321,19 +280,17 @@ class CustomerTest {
             assertThatExceptionOfType(NullPointerException.class)
                     .isThrownBy(() -> customer.addLoyaltyPoints(null))
                     .withMessage(VALIDATION_ERROR_LOYALTY_POINTS_IS_NULL);
-            assertThat(customer.loyaltyPoints()).isZero();
+            assertThat(customer.loyaltyPoints()).isEqualTo(LoyaltyPoints.ZERO);
         }
 
-        @ParameterizedTest
-        @ValueSource(ints = {0, -1, -100, Integer.MIN_VALUE})
-        void shouldFailWhenLoyaltyPointsIsNotPositive(int points) {
-            Customer customer = new Customer(id, FULL_NAME, BIRTH_DATE, EMAIL, PHONE, DOCUMENT,
-                    true, false, registeredAt, null, 15);
+        @Test
+        void shouldFailWhenAddingZeroLoyaltyPoints() {
+            Customer customer = existingCustomer(new LoyaltyPoints(15));
 
             assertThatExceptionOfType(IllegalArgumentException.class)
-                    .isThrownBy(() -> customer.addLoyaltyPoints(points))
+                    .isThrownBy(() -> customer.addLoyaltyPoints(LoyaltyPoints.ZERO))
                     .withMessage(VALIDATION_ERROR_LOYALTY_POINTS_MUST_BE_POSITIVE);
-            assertThat(customer.loyaltyPoints()).isEqualTo(15);
+            assertThat(customer.loyaltyPoints()).isEqualTo(new LoyaltyPoints(15));
         }
     }
 
@@ -360,26 +317,24 @@ class CustomerTest {
 
             customer.archive();
 
-            assertThat(customer.fullName()).isEqualTo("Anonymous");
+            assertThat(customer.fullName()).isEqualTo(ANONYMOUS);
             assertThat(customer.birthDate()).isNull();
-            assertThat(customer.phone()).isEqualTo("000-000-0000");
-            assertThat(customer.document()).isEqualTo("000-00-0000");
-            assertThat(customer.email())
-                    .isNotEqualTo(EMAIL)
-                    .endsWith("@anonymous.com");
+            assertThat(customer.phone()).isEqualTo(ANONYMOUS_PHONE);
+            assertThat(customer.document()).isEqualTo(new Document("000-00-0000"));
+            assertThat(customer.email()).isNotEqualTo(EMAIL);
+            assertThat(customer.email().value()).endsWith("@anonymous.com");
             assertThat(customer.isPromotionNotificationsAllowed()).isFalse();
         }
 
         @Test
         void shouldPreserveNonPersonalDataWhenArchived() {
-            Customer customer = new Customer(id, FULL_NAME, BIRTH_DATE, EMAIL, PHONE, DOCUMENT,
-                    true, false, registeredAt, null, 15);
+            Customer customer = existingCustomer(new LoyaltyPoints(15));
 
             customer.archive();
 
             assertThat(customer.id()).isEqualTo(id);
             assertThat(customer.registeredAt()).isEqualTo(registeredAt);
-            assertThat(customer.loyaltyPoints()).isEqualTo(15);
+            assertThat(customer.loyaltyPoints()).isEqualTo(new LoyaltyPoints(15));
         }
     }
 
@@ -396,7 +351,7 @@ class CustomerTest {
         void shouldFailWhenArchivingAlreadyArchivedCustomer() {
             Customer customer = archivedCustomer();
             OffsetDateTime archivedAt = customer.archivedAt();
-            String email = customer.email();
+            Email email = customer.email();
 
             assertThatExceptionOfType(CustomerArchivedException.class)
                     .isThrownBy(customer::archive)
@@ -408,20 +363,22 @@ class CustomerTest {
         @Test
         void shouldFailWhenChangingNameOfArchivedCustomer() {
             Customer customer = archivedCustomer();
+            FullName newName = new FullName("Jane", "Doe");
 
             assertThatExceptionOfType(CustomerArchivedException.class)
-                    .isThrownBy(() -> customer.changeName("Jane Doe"))
+                    .isThrownBy(() -> customer.changeName(newName))
                     .withMessage(ERROR_CUSTOMER_ARCHIVED);
-            assertThat(customer.fullName()).isEqualTo("Anonymous");
+            assertThat(customer.fullName()).isEqualTo(ANONYMOUS);
         }
 
         @Test
         void shouldFailWhenChangingEmailOfArchivedCustomer() {
             Customer customer = archivedCustomer();
-            String email = customer.email();
+            Email email = customer.email();
+            Email newEmail = new Email("jane.doe@gmail.com");
 
             assertThatExceptionOfType(CustomerArchivedException.class)
-                    .isThrownBy(() -> customer.changeEmail("jane.doe@gmail.com"))
+                    .isThrownBy(() -> customer.changeEmail(newEmail))
                     .withMessage(ERROR_CUSTOMER_ARCHIVED);
             assertThat(customer.email()).isEqualTo(email);
         }
@@ -429,11 +386,12 @@ class CustomerTest {
         @Test
         void shouldFailWhenChangingPhoneOfArchivedCustomer() {
             Customer customer = archivedCustomer();
+            Phone newPhone = new Phone("123-456-7890");
 
             assertThatExceptionOfType(CustomerArchivedException.class)
-                    .isThrownBy(() -> customer.changePhone("123-456-7890"))
+                    .isThrownBy(() -> customer.changePhone(newPhone))
                     .withMessage(ERROR_CUSTOMER_ARCHIVED);
-            assertThat(customer.phone()).isEqualTo("000-000-0000");
+            assertThat(customer.phone()).isEqualTo(ANONYMOUS_PHONE);
         }
 
         @Test
@@ -458,20 +416,24 @@ class CustomerTest {
         @Test
         void shouldFailWhenAddingLoyaltyPointsToArchivedCustomer() {
             Customer customer = archivedCustomer();
+            LoyaltyPoints points = new LoyaltyPoints(10);
 
             assertThatExceptionOfType(CustomerArchivedException.class)
-                    .isThrownBy(() -> customer.addLoyaltyPoints(10))
+                    .isThrownBy(() -> customer.addLoyaltyPoints(points))
                     .withMessage(ERROR_CUSTOMER_ARCHIVED);
-            assertThat(customer.loyaltyPoints()).isZero();
+            assertThat(customer.loyaltyPoints()).isEqualTo(LoyaltyPoints.ZERO);
         }
 
         @Test
         void shouldFailWhenModifyingCustomerLoadedAsArchived() {
-            Customer customer = new Customer(id, FULL_NAME, BIRTH_DATE, EMAIL, PHONE, DOCUMENT,
-                    false, true, registeredAt, registeredAt.plusDays(1), 0);
+            Customer customer = existingCustomerBuilder()
+                    .archived(true)
+                    .archivedAt(registeredAt.plusDays(1))
+                    .build();
+            FullName newName = new FullName("Jane", "Doe");
 
             assertThatExceptionOfType(CustomerArchivedException.class)
-                    .isThrownBy(() -> customer.changeName("Jane Doe"))
+                    .isThrownBy(() -> customer.changeName(newName))
                     .withMessage(ERROR_CUSTOMER_ARCHIVED);
         }
     }
@@ -481,9 +443,15 @@ class CustomerTest {
 
         @Test
         void shouldBeEqualWhenIdsAreEqual() {
-            Customer a = new Customer(id, FULL_NAME, BIRTH_DATE, EMAIL, PHONE, DOCUMENT, true, registeredAt);
-            Customer b = new Customer(id, "Other Name", null, "other@gmail.com", "000", "111",
-                    false, registeredAt);
+            Customer a = existingCustomerBuilder().build();
+            Customer b = existingCustomerBuilder()
+                    .fullName(new FullName("Other", "Name"))
+                    .birthDate(null)
+                    .email(new Email("other@gmail.com"))
+                    .phone(new Phone("000"))
+                    .document(new Document("111"))
+                    .promotionNotificationsAllowed(false)
+                    .build();
 
             assertThat(a)
                     .isEqualTo(b)
@@ -492,9 +460,8 @@ class CustomerTest {
 
         @Test
         void shouldNotBeEqualWhenIdsAreDifferent() {
-            Customer a = newCustomer();
-            Customer b = new Customer(IdGenerator.generateTimeBasedUUID(), FULL_NAME, BIRTH_DATE, EMAIL, PHONE,
-                    DOCUMENT, true, registeredAt);
+            Customer a = existingCustomerBuilder().build();
+            Customer b = existingCustomerBuilder().id(new CustomerId()).build();
 
             assertThat(a).isNotEqualTo(b);
         }
