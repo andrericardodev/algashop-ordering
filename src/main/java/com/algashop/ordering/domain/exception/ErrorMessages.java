@@ -22,6 +22,9 @@ public class ErrorMessages {
 
     public static final String VALIDATION_ERROR_REGISTERED_AT_IS_NULL = "RegisteredAt cannot be null";
 
+    public static final String VALIDATION_ERROR_LOYALTY_POINTS_IS_NULL = "LoyaltyPoints cannot be null";
+    public static final String VALIDATION_ERROR_LOYALTY_POINTS_MUST_BE_POSITIVE = "LoyaltyPoints must be positive";
+
     public static final String ERROR_CUSTOMER_ARCHIVED = "Customer is archived and cannot be changed";
 
 }

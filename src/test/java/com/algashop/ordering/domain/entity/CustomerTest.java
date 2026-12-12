@@ -292,6 +292,52 @@ class CustomerTest {
     }
 
     @Nested
+    class LoyaltyPoints {
+
+        @Test
+        void shouldAddLoyaltyPoints() {
+            Customer customer = newCustomer();
+
+            customer.addLoyaltyPoints(10);
+
+            assertThat(customer.loyaltyPoints()).isEqualTo(10);
+        }
+
+        @Test
+        void shouldAccumulateLoyaltyPoints() {
+            Customer customer = new Customer(id, FULL_NAME, BIRTH_DATE, EMAIL, PHONE, DOCUMENT,
+                    true, false, registeredAt, null, 15);
+
+            customer.addLoyaltyPoints(10);
+            customer.addLoyaltyPoints(5);
+
+            assertThat(customer.loyaltyPoints()).isEqualTo(30);
+        }
+
+        @Test
+        void shouldFailWhenLoyaltyPointsIsNull() {
+            Customer customer = newCustomer();
+
+            assertThatExceptionOfType(NullPointerException.class)
+                    .isThrownBy(() -> customer.addLoyaltyPoints(null))
+                    .withMessage(VALIDATION_ERROR_LOYALTY_POINTS_IS_NULL);
+            assertThat(customer.loyaltyPoints()).isZero();
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {0, -1, -100, Integer.MIN_VALUE})
+        void shouldFailWhenLoyaltyPointsIsNotPositive(int points) {
+            Customer customer = new Customer(id, FULL_NAME, BIRTH_DATE, EMAIL, PHONE, DOCUMENT,
+                    true, false, registeredAt, null, 15);
+
+            assertThatExceptionOfType(IllegalArgumentException.class)
+                    .isThrownBy(() -> customer.addLoyaltyPoints(points))
+                    .withMessage(VALIDATION_ERROR_LOYALTY_POINTS_MUST_BE_POSITIVE);
+            assertThat(customer.loyaltyPoints()).isEqualTo(15);
+        }
+    }
+
+    @Nested
     class Archive {
 
         @Test

@@ -56,6 +56,11 @@ public class Customer {
 
     public void addLoyaltyPoints(Integer loyaltyPoints) {
         this.verifyIfChangeable();
+        Objects.requireNonNull(loyaltyPoints, VALIDATION_ERROR_LOYALTY_POINTS_IS_NULL);
+        if (loyaltyPoints <= 0) {
+            throw new IllegalArgumentException(VALIDATION_ERROR_LOYALTY_POINTS_MUST_BE_POSITIVE);
+        }
+        this.setLoyaltyPoints(Math.addExact(this.loyaltyPoints(), loyaltyPoints));
     }
 
     public void archive() {
