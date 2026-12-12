@@ -47,6 +47,22 @@ public final class ErrorMessages {
     public static final String VALIDATION_ERROR_ZIP_CODE_IS_NULL = "ZipCode cannot be null";
     public static final String VALIDATION_ERROR_ZIP_CODE_IS_INVALID = "ZipCode must have exactly 5 digits";
 
+    public static final String VALIDATION_ERROR_MONEY_IS_NULL = "Money cannot be null";
+    public static final String VALIDATION_ERROR_MONEY_CANNOT_BE_NEGATIVE = "Money cannot be negative";
+    public static final String VALIDATION_ERROR_MONEY_CANNOT_BE_DIVIDED_BY_ZERO = "Money cannot be divided by zero";
+
+    public static final String VALIDATION_ERROR_QUANTITY_IS_NULL = "Quantity cannot be null";
+    public static final String VALIDATION_ERROR_QUANTITY_CANNOT_BE_NEGATIVE = "Quantity cannot be negative";
+    public static final String VALIDATION_ERROR_QUANTITY_MUST_BE_POSITIVE = "Quantity must be positive";
+
+    public static final String VALIDATION_ERROR_PRODUCT_ID_IS_NULL = "ProductId cannot be null";
+    public static final String VALIDATION_ERROR_PRODUCT_NAME_IS_NULL = "ProductName cannot be null";
+    public static final String VALIDATION_ERROR_PRODUCT_NAME_IS_BLANK = "ProductName cannot be blank";
+    public static final String VALIDATION_ERROR_IN_STOCK_IS_NULL = "InStock cannot be null";
+    public static final String VALIDATION_ERROR_PRICE_IS_NULL = "Price cannot be null";
+
     public static final String ERROR_CUSTOMER_ARCHIVED = "Customer is archived and cannot be changed";
+
+    public static final String ERROR_PRODUCT_OUT_OF_STOCK = "Product %s is out of stock";
 
 }
