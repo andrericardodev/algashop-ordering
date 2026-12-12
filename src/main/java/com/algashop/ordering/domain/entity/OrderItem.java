@@ -4,6 +4,7 @@ import com.algashop.ordering.domain.valueobject.Money;
 import com.algashop.ordering.domain.valueobject.id.OrderId;
 import com.algashop.ordering.domain.valueobject.id.OrderItemId;
 import com.algashop.ordering.domain.valueobject.id.ProductId;
+import com.algashop.ordering.domain.valueobject.Product;
 import com.algashop.ordering.domain.valueobject.ProductName;
 import com.algashop.ordering.domain.valueobject.Quantity;
 import lombok.Builder;
@@ -45,6 +46,15 @@ public class OrderItem {
     void changeQuantity(Quantity quantity) {
         this.setQuantity(quantity);
         this.setTotalAmount(this.price().multiply(quantity));
+    }
+
+    /** Package-private for the same reason as {@link #changeQuantity}. */
+    void increase(Product product, Quantity additionalQuantity) {
+        verifyIfPositive(additionalQuantity);
+        Quantity newQuantity = this.quantity().add(additionalQuantity);
+        this.setProductName(product.name());
+        this.setPrice(product.price());
+        this.changeQuantity(newQuantity);
     }
 
     public OrderItemId id() {
@@ -101,11 +111,15 @@ public class OrderItem {
     }
 
     private void setQuantity(Quantity quantity) {
+        verifyIfPositive(quantity);
+        this.quantity = quantity;
+    }
+
+    private static void verifyIfPositive(Quantity quantity) {
         Objects.requireNonNull(quantity, VALIDATION_ERROR_QUANTITY_IS_NULL);
         if (quantity.compareTo(Quantity.ZERO) <= 0) {
             throw new IllegalArgumentException(VALIDATION_ERROR_QUANTITY_MUST_BE_POSITIVE);
         }
-        this.quantity = quantity;
     }
 
     private void setTotalAmount(Money totalAmount) {

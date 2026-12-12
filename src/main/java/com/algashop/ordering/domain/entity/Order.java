@@ -9,6 +9,7 @@ import com.algashop.ordering.domain.valueobject.id.CustomerId;
 import com.algashop.ordering.domain.valueobject.Money;
 import com.algashop.ordering.domain.valueobject.id.OrderId;
 import com.algashop.ordering.domain.valueobject.id.OrderItemId;
+import com.algashop.ordering.domain.valueobject.id.ProductId;
 import com.algashop.ordering.domain.valueobject.Product;
 import com.algashop.ordering.domain.valueobject.Quantity;
 import com.algashop.ordering.domain.valueobject.ShippingInfo;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import static com.algashop.ordering.domain.exception.ErrorMessages.*;
 
@@ -68,17 +70,14 @@ public class Order {
         this.setItems(items);
     }
 
+    /** Adding a product already in the order increases its item quantity and updates it to the given name and price. */
     public void addItem(Product product, Quantity quantity) {
         this.verifyIfEditable();
         Objects.requireNonNull(product, VALIDATION_ERROR_PRODUCT_IS_NULL);
         product.checkOutOfStock();
-        this.items.add(OrderItem.brandNew()
-                .orderId(this.id())
-                .productId(product.id())
-                .productName(product.name())
-                .price(product.price())
-                .quantity(quantity)
-                .build());
+        this.findItemByProduct(product.id()).ifPresentOrElse(
+                item -> item.increase(product, quantity),
+                () -> this.items.add(this.createItem(product, quantity)));
         this.recalculateTotals();
     }
 
@@ -163,6 +162,22 @@ public class Order {
 
     public boolean isCanceled() {
         return this.status == OrderStatus.CANCELED;
+    }
+
+    private OrderItem createItem(Product product, Quantity quantity) {
+        return OrderItem.brandNew()
+                .orderId(this.id())
+                .productId(product.id())
+                .productName(product.name())
+                .price(product.price())
+                .quantity(quantity)
+                .build();
+    }
+
+    private Optional<OrderItem> findItemByProduct(ProductId productId) {
+        return this.items.stream()
+                .filter(item -> item.productId().equals(productId))
+                .findFirst();
     }
 
     private OrderItem findItem(OrderItemId orderItemId) {

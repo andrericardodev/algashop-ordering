@@ -9,6 +9,7 @@ import com.algashop.ordering.domain.valueobject.Money;
 import com.algashop.ordering.domain.valueobject.id.OrderId;
 import com.algashop.ordering.domain.valueobject.id.OrderItemId;
 import com.algashop.ordering.domain.valueobject.Product;
+import com.algashop.ordering.domain.valueobject.ProductName;
 import com.algashop.ordering.domain.valueobject.Quantity;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -97,6 +98,57 @@ class OrderTest {
             assertThat(order.items()).hasSize(2);
             assertThat(order.totalItems()).isEqualTo(new Quantity(5));
             assertThat(order.totalAmount()).isEqualTo(new Money("246.00"));
+        }
+
+        @Test
+        void shouldIncreaseQuantityWhenProductIsAlreadyInOrder() {
+            Order order = completeDraft();
+            OrderItemId itemId = order.items().get(0).id();
+
+            order.addItem(PRODUCT, new Quantity(3));
+
+            assertThat(order.items()).singleElement().satisfies(item -> {
+                assertThat(item.id()).isEqualTo(itemId);
+                assertThat(item.quantity()).isEqualTo(new Quantity(5));
+                assertThat(item.totalAmount()).isEqualTo(new Money("502.50"));
+            });
+            assertThat(order.totalItems()).isEqualTo(new Quantity(5));
+            assertThat(order.totalAmount()).isEqualTo(new Money("517.50"));
+        }
+
+        @Test
+        void shouldUseLatestProductDataWhenProductIsAlreadyInOrder() {
+            Order order = completeDraft();
+            ProductName newName = new ProductName("Notebook Pro");
+            Money newPrice = new Money("90.00");
+
+            order.addItem(new Product(PRODUCT_ID, newName, newPrice, true), new Quantity(1));
+
+            assertThat(order.items()).singleElement().satisfies(item -> {
+                assertThat(item.productName()).isEqualTo(newName);
+                assertThat(item.price()).isEqualTo(newPrice);
+                assertThat(item.totalAmount()).isEqualTo(new Money("270.00"));
+            });
+            assertThat(order.totalAmount()).isEqualTo(new Money("285.00"));
+        }
+
+        @Test
+        void shouldFailAndKeepItemWhenAddingInvalidQuantityOfProductAlreadyInOrder() {
+            Order order = completeDraft();
+            Product repriced = new Product(PRODUCT_ID, PRODUCT_NAME, new Money("90.00"), true);
+
+            assertThatExceptionOfType(IllegalArgumentException.class)
+                    .isThrownBy(() -> order.addItem(repriced, Quantity.ZERO))
+                    .withMessage(VALIDATION_ERROR_QUANTITY_MUST_BE_POSITIVE);
+            assertThatExceptionOfType(NullPointerException.class)
+                    .isThrownBy(() -> order.addItem(repriced, null))
+                    .withMessage(VALIDATION_ERROR_QUANTITY_IS_NULL);
+
+            assertThat(order.items()).singleElement().satisfies(item -> {
+                assertThat(item.quantity()).isEqualTo(QUANTITY);
+                assertThat(item.price()).isEqualTo(PRICE);
+            });
+            assertThat(order.totalAmount()).isEqualTo(new Money("216.00"));
         }
 
         @Test
