@@ -5,6 +5,7 @@ import lombok.Builder;
 import java.util.Objects;
 
 import static com.algashop.ordering.domain.exception.ErrorMessages.*;
+import static com.algashop.ordering.domain.utility.validator.FieldValidations.requireNonBlank;
 
 @Builder(toBuilder = true)
 public record Address(String street, String number, String complement, String neighborhood,
@@ -19,14 +20,6 @@ public record Address(String street, String number, String complement, String ne
         state = requireNonBlank(state, VALIDATION_ERROR_STATE_IS_NULL, VALIDATION_ERROR_STATE_IS_BLANK);
         Objects.requireNonNull(zipCode, VALIDATION_ERROR_ZIP_CODE_IS_NULL);
         complement = complement == null || complement.isBlank() ? null : complement.trim();
-    }
-
-    private static String requireNonBlank(String value, String nullMessage, String blankMessage) {
-        Objects.requireNonNull(value, nullMessage);
-        if (value.isBlank()) {
-            throw new IllegalArgumentException(blankMessage);
-        }
-        return value.trim();
     }
 
     @Override

@@ -1,22 +1,15 @@
 package com.algashop.ordering.domain.valueobject;
 
-import java.util.Objects;
-
 import static com.algashop.ordering.domain.exception.ErrorMessages.*;
+import static com.algashop.ordering.domain.utility.validator.FieldValidations.requireNonBlank;
 
 public record FullName(String firstName, String lastName) {
 
     public FullName {
-        Objects.requireNonNull(firstName, VALIDATION_ERROR_FIRST_NAME_IS_NULL);
-        Objects.requireNonNull(lastName, VALIDATION_ERROR_LAST_NAME_IS_NULL);
-        if (firstName.isBlank()) {
-            throw new IllegalArgumentException(VALIDATION_ERROR_FIRST_NAME_IS_BLANK);
-        }
-        if (lastName.isBlank()) {
-            throw new IllegalArgumentException(VALIDATION_ERROR_LAST_NAME_IS_BLANK);
-        }
-        firstName = firstName.trim();
-        lastName = lastName.trim();
+        firstName = requireNonBlank(firstName, VALIDATION_ERROR_FIRST_NAME_IS_NULL,
+                VALIDATION_ERROR_FIRST_NAME_IS_BLANK);
+        lastName = requireNonBlank(lastName, VALIDATION_ERROR_LAST_NAME_IS_NULL,
+                VALIDATION_ERROR_LAST_NAME_IS_BLANK);
     }
 
     @Override

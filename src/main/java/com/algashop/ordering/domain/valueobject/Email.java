@@ -11,7 +11,7 @@ public record Email(String value) {
 
     public Email {
         Objects.requireNonNull(value, VALIDATION_ERROR_EMAIL_IS_NULL);
-        FieldValidations.requiresValidEmail(value, VALIDATION_ERROR_EMAIL_IS_INVALID);
+        FieldValidations.requireValidEmail(value, VALIDATION_ERROR_EMAIL_IS_INVALID);
     }
 
     @Override
