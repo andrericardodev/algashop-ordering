@@ -1,6 +1,6 @@
 package com.algashop.ordering.domain.exception;
 
-import com.algashop.ordering.domain.valueobject.ProductId;
+import com.algashop.ordering.domain.valueobject.id.ProductId;
 
 import static com.algashop.ordering.domain.exception.ErrorMessages.ERROR_PRODUCT_OUT_OF_STOCK;
 

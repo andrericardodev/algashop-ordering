@@ -1,37 +1,36 @@
-package com.algashop.ordering.domain.valueobject;
+package com.algashop.ordering.domain.valueobject.id;
 
+import io.hypersistence.tsid.TSID;
 import org.junit.jupiter.api.Test;
-
-import java.util.UUID;
 
 import static com.algashop.ordering.domain.exception.ErrorMessages.VALIDATION_ERROR_ID_IS_NULL;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-class CustomerIdTest {
+class OrderIdTest {
 
     @Test
     void shouldGenerateNewIdWhenNoValueIsGiven() {
-        CustomerId customerId = new CustomerId();
+        OrderId orderId = new OrderId();
 
-        assertThat(customerId.value()).isNotNull();
-        assertThat(customerId).isNotEqualTo(new CustomerId());
+        assertThat(orderId.value()).isNotNull();
+        assertThat(orderId).isNotEqualTo(new OrderId());
     }
 
     @Test
     void shouldBeEqualWhenValuesAreEqual() {
-        UUID uuid = UUID.randomUUID();
-        CustomerId customerId = new CustomerId(uuid);
+        TSID tsid = TSID.fast();
+        OrderId orderId = new OrderId(tsid);
 
-        assertThat(customerId)
-                .isEqualTo(new CustomerId(uuid))
-                .hasToString(uuid.toString());
+        assertThat(orderId)
+                .isEqualTo(new OrderId(tsid))
+                .hasToString(tsid.toString());
     }
 
     @Test
     void shouldFailWhenValueIsNull() {
         assertThatExceptionOfType(NullPointerException.class)
-                .isThrownBy(() -> new CustomerId(null))
+                .isThrownBy(() -> new OrderId(null))
                 .withMessage(VALIDATION_ERROR_ID_IS_NULL);
     }
 }

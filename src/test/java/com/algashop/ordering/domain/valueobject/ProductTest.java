@@ -1,5 +1,6 @@
 package com.algashop.ordering.domain.valueobject;
 
+import com.algashop.ordering.domain.valueobject.id.ProductId;
 import com.algashop.ordering.domain.exception.ProductOutOfStockException;
 import org.junit.jupiter.api.Test;
 

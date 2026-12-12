@@ -1,4 +1,4 @@
-package com.algashop.ordering.domain.valueobject;
+package com.algashop.ordering.domain.valueobject.id;
 
 import com.algashop.ordering.domain.utility.IdGenerator;
 
@@ -7,13 +7,13 @@ import java.util.UUID;
 
 import static com.algashop.ordering.domain.exception.ErrorMessages.VALIDATION_ERROR_ID_IS_NULL;
 
-public record OrderItemId(UUID value) {
+public record ProductId(UUID value) {
 
-    public OrderItemId {
+    public ProductId {
         Objects.requireNonNull(value, VALIDATION_ERROR_ID_IS_NULL);
     }
 
-    public OrderItemId() {
+    public ProductId() {
         this(IdGenerator.generateTimeBasedUUID());
     }
 

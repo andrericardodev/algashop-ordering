@@ -1,8 +1,7 @@
-package com.algashop.ordering.domain.valueobject;
+package com.algashop.ordering.domain.valueobject.id;
 
+import io.hypersistence.tsid.TSID;
 import org.junit.jupiter.api.Test;
-
-import java.util.UUID;
 
 import static com.algashop.ordering.domain.exception.ErrorMessages.VALIDATION_ERROR_ID_IS_NULL;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,12 +19,12 @@ class OrderItemIdTest {
 
     @Test
     void shouldBeEqualWhenValuesAreEqual() {
-        UUID uuid = UUID.randomUUID();
-        OrderItemId orderItemId = new OrderItemId(uuid);
+        TSID tsid = TSID.fast();
+        OrderItemId orderItemId = new OrderItemId(tsid);
 
         assertThat(orderItemId)
-                .isEqualTo(new OrderItemId(uuid))
-                .hasToString(uuid.toString());
+                .isEqualTo(new OrderItemId(tsid))
+                .hasToString(tsid.toString());
     }
 
     @Test

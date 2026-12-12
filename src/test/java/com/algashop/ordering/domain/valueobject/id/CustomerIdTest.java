@@ -1,4 +1,4 @@
-package com.algashop.ordering.domain.valueobject;
+package com.algashop.ordering.domain.valueobject.id;
 
 import org.junit.jupiter.api.Test;
 
@@ -8,30 +8,30 @@ import static com.algashop.ordering.domain.exception.ErrorMessages.VALIDATION_ER
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-class OrderIdTest {
+class CustomerIdTest {
 
     @Test
     void shouldGenerateNewIdWhenNoValueIsGiven() {
-        OrderId orderId = new OrderId();
+        CustomerId customerId = new CustomerId();
 
-        assertThat(orderId.value()).isNotNull();
-        assertThat(orderId).isNotEqualTo(new OrderId());
+        assertThat(customerId.value()).isNotNull();
+        assertThat(customerId).isNotEqualTo(new CustomerId());
     }
 
     @Test
     void shouldBeEqualWhenValuesAreEqual() {
         UUID uuid = UUID.randomUUID();
-        OrderId orderId = new OrderId(uuid);
+        CustomerId customerId = new CustomerId(uuid);
 
-        assertThat(orderId)
-                .isEqualTo(new OrderId(uuid))
+        assertThat(customerId)
+                .isEqualTo(new CustomerId(uuid))
                 .hasToString(uuid.toString());
     }
 
     @Test
     void shouldFailWhenValueIsNull() {
         assertThatExceptionOfType(NullPointerException.class)
-                .isThrownBy(() -> new OrderId(null))
+                .isThrownBy(() -> new CustomerId(null))
                 .withMessage(VALIDATION_ERROR_ID_IS_NULL);
     }
 }

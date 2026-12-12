@@ -1,5 +1,6 @@
 package com.algashop.ordering.domain.valueobject;
 
+import com.algashop.ordering.domain.valueobject.id.ProductId;
 import com.algashop.ordering.domain.exception.ProductOutOfStockException;
 import lombok.Builder;
 

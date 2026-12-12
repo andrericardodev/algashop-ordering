@@ -1,4 +1,4 @@
-package com.algashop.ordering.domain.valueobject;
+package com.algashop.ordering.domain.valueobject.id;
 
 import org.junit.jupiter.api.Test;
 
