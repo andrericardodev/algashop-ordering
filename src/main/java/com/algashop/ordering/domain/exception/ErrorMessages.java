@@ -55,14 +55,38 @@ public final class ErrorMessages {
     public static final String VALIDATION_ERROR_QUANTITY_CANNOT_BE_NEGATIVE = "Quantity cannot be negative";
     public static final String VALIDATION_ERROR_QUANTITY_MUST_BE_POSITIVE = "Quantity must be positive";
 
+    public static final String VALIDATION_ERROR_PRODUCT_IS_NULL = "Product cannot be null";
     public static final String VALIDATION_ERROR_PRODUCT_ID_IS_NULL = "ProductId cannot be null";
     public static final String VALIDATION_ERROR_PRODUCT_NAME_IS_NULL = "ProductName cannot be null";
     public static final String VALIDATION_ERROR_PRODUCT_NAME_IS_BLANK = "ProductName cannot be blank";
     public static final String VALIDATION_ERROR_IN_STOCK_IS_NULL = "InStock cannot be null";
     public static final String VALIDATION_ERROR_PRICE_IS_NULL = "Price cannot be null";
 
+    public static final String VALIDATION_ERROR_CUSTOMER_ID_IS_NULL = "CustomerId cannot be null";
+    public static final String VALIDATION_ERROR_TOTAL_AMOUNT_IS_NULL = "TotalAmount cannot be null";
+    public static final String VALIDATION_ERROR_TOTAL_ITEMS_IS_NULL = "TotalItems cannot be null";
+    public static final String VALIDATION_ERROR_SHIPPING_COST_IS_NULL = "ShippingCost cannot be null";
+    public static final String VALIDATION_ERROR_SHIPPING_INFO_IS_NULL = "ShippingInfo cannot be null";
+    public static final String VALIDATION_ERROR_BILLING_INFO_IS_NULL = "BillingInfo cannot be null";
+    public static final String VALIDATION_ERROR_PAYMENT_METHOD_IS_NULL = "PaymentMethod cannot be null";
+    public static final String VALIDATION_ERROR_ORDER_STATUS_IS_NULL = "OrderStatus cannot be null";
+    public static final String VALIDATION_ERROR_ORDER_ITEMS_IS_NULL = "OrderItems cannot be null";
+    public static final String VALIDATION_ERROR_EXPECTED_DELIVERY_DATE_IS_NULL = "ExpectedDeliveryDate cannot be null";
+    public static final String VALIDATION_ERROR_EXPECTED_DELIVERY_DATE_IN_PAST =
+            "ExpectedDeliveryDate cannot be in the past";
+
     public static final String ERROR_CUSTOMER_ARCHIVED = "Customer is archived and cannot be changed";
 
     public static final String ERROR_PRODUCT_OUT_OF_STOCK = "Product %s is out of stock";
+
+    public static final String ERROR_ORDER_STATUS_CANNOT_BE_CHANGED =
+            "Order %s status cannot be changed from %s to %s";
+    public static final String ERROR_ORDER_NOT_EDITABLE = "Order %s is %s and can only be edited while DRAFT";
+    public static final String ERROR_ORDER_ITEM_NOT_FOUND = "Order %s does not contain item %s";
+    public static final String ERROR_ORDER_WITHOUT_ITEMS = "Order %s cannot be placed without items";
+    public static final String ERROR_ORDER_WITHOUT_SHIPPING = "Order %s cannot be placed without shipping info";
+    public static final String ERROR_ORDER_WITHOUT_BILLING = "Order %s cannot be placed without billing info";
+    public static final String ERROR_ORDER_WITHOUT_PAYMENT_METHOD =
+            "Order %s cannot be placed without payment method";
 
 }
