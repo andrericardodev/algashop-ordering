@@ -11,23 +11,13 @@ import java.util.function.BiFunction;
 import java.util.stream.Stream;
 
 import static com.algashop.ordering.domain.exception.ErrorMessages.*;
+import static com.algashop.ordering.domain.valueobject.AddressTestDataBuilder.validAddress;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 class AddressTest {
-
-    private static Address.AddressBuilder validAddress() {
-        return Address.builder()
-                .street("Bourbon Street")
-                .number("1134")
-                .complement("Apt. 114")
-                .neighborhood("North Ville")
-                .city("York")
-                .state("South California")
-                .zipCode(new ZipCode("12345"));
-    }
 
     @Test
     void shouldTrimFields() {
