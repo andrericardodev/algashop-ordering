@@ -106,6 +106,7 @@ class OrderTest {
             order.addItem(PRODUCT, QUANTITY);
 
             OrderItem item = order.items().get(0);
+            assertThat(item.orderId()).isEqualTo(order.id());
             assertThat(item.productId()).isEqualTo(PRODUCT_ID);
             assertThat(item.name()).isEqualTo(PRODUCT_NAME);
             assertThat(item.price()).isEqualTo(PRICE);

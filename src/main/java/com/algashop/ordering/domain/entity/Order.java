@@ -73,6 +73,7 @@ public class Order {
         Objects.requireNonNull(product, VALIDATION_ERROR_PRODUCT_IS_NULL);
         product.checkOutOfStock();
         this.items.add(OrderItem.brandNew()
+                .orderId(this.id())
                 .productId(product.id())
                 .name(product.name())
                 .price(product.price())

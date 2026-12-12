@@ -62,6 +62,7 @@ public final class ErrorMessages {
     public static final String VALIDATION_ERROR_IN_STOCK_IS_NULL = "InStock cannot be null";
     public static final String VALIDATION_ERROR_PRICE_IS_NULL = "Price cannot be null";
 
+    public static final String VALIDATION_ERROR_ORDER_ID_IS_NULL = "OrderId cannot be null";
     public static final String VALIDATION_ERROR_CUSTOMER_ID_IS_NULL = "CustomerId cannot be null";
     public static final String VALIDATION_ERROR_TOTAL_AMOUNT_IS_NULL = "TotalAmount cannot be null";
     public static final String VALIDATION_ERROR_TOTAL_ITEMS_IS_NULL = "TotalItems cannot be null";

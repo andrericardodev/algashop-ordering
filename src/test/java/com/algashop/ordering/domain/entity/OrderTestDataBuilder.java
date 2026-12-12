@@ -20,6 +20,7 @@ import static com.algashop.ordering.domain.valueobject.AddressTestDataBuilder.va
 
 public final class OrderTestDataBuilder {
 
+    public static final OrderId ORDER_ID = new OrderId();
     public static final CustomerId CUSTOMER_ID = new CustomerId();
     public static final ProductId PRODUCT_ID = new ProductId();
     public static final ProductName PRODUCT_NAME = new ProductName("Notebook");
@@ -40,7 +41,8 @@ public final class OrderTestDataBuilder {
     }
 
     public static OrderItem.BrandNewOrderItemBuilder brandNewItem() {
-        return OrderItem.brandNew().productId(PRODUCT_ID).name(PRODUCT_NAME).price(PRICE).quantity(QUANTITY);
+        return OrderItem.brandNew().orderId(ORDER_ID).productId(PRODUCT_ID).name(PRODUCT_NAME).price(PRICE)
+                .quantity(QUANTITY);
     }
 
     /** Draft with one item, shipping, billing and payment method, ready to be placed. */
@@ -55,7 +57,7 @@ public final class OrderTestDataBuilder {
 
     public static Order.ExistingOrderBuilder existingOrder() {
         return Order.existing()
-                .id(new OrderId())
+                .id(ORDER_ID)
                 .customerId(CUSTOMER_ID)
                 .totalAmount(new Money("216.00"))
                 .shippingCost(SHIPPING_COST)

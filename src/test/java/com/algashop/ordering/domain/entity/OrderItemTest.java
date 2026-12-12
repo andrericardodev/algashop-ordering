@@ -17,11 +17,21 @@ class OrderItemTest {
         OrderItem item = brandNewItem().build();
 
         assertThat(item.id()).isNotNull();
+        assertThat(item.orderId()).isEqualTo(ORDER_ID);
         assertThat(item.productId()).isEqualTo(PRODUCT_ID);
         assertThat(item.name()).isEqualTo(PRODUCT_NAME);
         assertThat(item.price()).isEqualTo(PRICE);
         assertThat(item.quantity()).isEqualTo(QUANTITY);
         assertThat(item.totalAmount()).isEqualTo(new Money("201.00"));
+    }
+
+    @Test
+    void shouldFailWhenOrderIdIsNull() {
+        OrderItem.BrandNewOrderItemBuilder builder = brandNewItem().orderId(null);
+
+        assertThatExceptionOfType(NullPointerException.class)
+                .isThrownBy(builder::build)
+                .withMessage(VALIDATION_ERROR_ORDER_ID_IS_NULL);
     }
 
     @Test
@@ -50,8 +60,8 @@ class OrderItemTest {
     @Test
     void shouldCompareById() {
         OrderItemId id = new OrderItemId();
-        OrderItem.ExistingOrderItemBuilder builder = OrderItem.existing().id(id).productId(PRODUCT_ID)
-                .name(PRODUCT_NAME).price(PRICE).quantity(QUANTITY).totalAmount(new Money("201.00"));
+        OrderItem.ExistingOrderItemBuilder builder = OrderItem.existing().id(id).orderId(ORDER_ID)
+                .productId(PRODUCT_ID).name(PRODUCT_NAME).price(PRICE).quantity(QUANTITY).totalAmount(new Money("201.00"));
         OrderItem item = builder.build();
 
         assertThat(item).isEqualTo(builder.price(Money.ZERO).build())

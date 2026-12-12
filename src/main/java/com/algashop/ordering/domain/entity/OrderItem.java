@@ -1,6 +1,7 @@
 package com.algashop.ordering.domain.entity;
 
 import com.algashop.ordering.domain.valueobject.Money;
+import com.algashop.ordering.domain.valueobject.id.OrderId;
 import com.algashop.ordering.domain.valueobject.id.OrderItemId;
 import com.algashop.ordering.domain.valueobject.id.ProductId;
 import com.algashop.ordering.domain.valueobject.ProductName;
@@ -13,6 +14,7 @@ import static com.algashop.ordering.domain.exception.ErrorMessages.*;
 
 public class OrderItem {
     private OrderItemId id;
+    private OrderId orderId;
     private ProductId productId;
     private ProductName name;
     private Money price;
@@ -20,15 +22,17 @@ public class OrderItem {
     private Money totalAmount;
 
     @Builder(builderClassName = "BrandNewOrderItemBuilder", builderMethodName = "brandNew")
-    private static OrderItem createBrandNew(ProductId productId, ProductName name, Money price, Quantity quantity) {
+    private static OrderItem createBrandNew(OrderId orderId, ProductId productId, ProductName name, Money price,
+                                            Quantity quantity) {
         Objects.requireNonNull(price, VALIDATION_ERROR_PRICE_IS_NULL);
-        return new OrderItem(new OrderItemId(), productId, name, price, quantity, price.multiply(quantity));
+        return new OrderItem(new OrderItemId(), orderId, productId, name, price, quantity, price.multiply(quantity));
     }
 
     @Builder(builderClassName = "ExistingOrderItemBuilder", builderMethodName = "existing")
-    private OrderItem(OrderItemId id, ProductId productId, ProductName name, Money price, Quantity quantity,
-                      Money totalAmount) {
+    private OrderItem(OrderItemId id, OrderId orderId, ProductId productId, ProductName name, Money price,
+                      Quantity quantity, Money totalAmount) {
         this.setId(id);
+        this.setOrderId(orderId);
         this.setProductId(productId);
         this.setName(name);
         this.setPrice(price);
@@ -44,6 +48,10 @@ public class OrderItem {
 
     public OrderItemId id() {
         return id;
+    }
+
+    public OrderId orderId() {
+        return orderId;
     }
 
     public ProductId productId() {
@@ -69,6 +77,11 @@ public class OrderItem {
     private void setId(OrderItemId id) {
         Objects.requireNonNull(id, VALIDATION_ERROR_ID_IS_NULL);
         this.id = id;
+    }
+
+    private void setOrderId(OrderId orderId) {
+        Objects.requireNonNull(orderId, VALIDATION_ERROR_ORDER_ID_IS_NULL);
+        this.orderId = orderId;
     }
 
     private void setProductId(ProductId productId) {
