@@ -1,6 +1,7 @@
 package com.algashop.ordering.domain.entity;
 
 import com.algashop.ordering.domain.exception.CustomerArchivedException;
+import com.algashop.ordering.domain.valueobject.Address;
 import com.algashop.ordering.domain.valueobject.BirthDate;
 import com.algashop.ordering.domain.valueobject.CustomerId;
 import com.algashop.ordering.domain.valueobject.Document;
@@ -29,18 +30,22 @@ public class Customer {
     private OffsetDateTime registeredAt;
     private OffsetDateTime archivedAt;
     private LoyaltyPoints loyaltyPoints;
+    private Address address;
 
     @Builder(builderClassName = "BrandNewCustomerBuilder", builderMethodName = "brandNew")
     private static Customer createBrandNew(FullName fullName, BirthDate birthDate, Email email, Phone phone,
-                                           Document document, Boolean promotionNotificationsAllowed) {
+                                           Document document, Boolean promotionNotificationsAllowed,
+                                           Address address) {
         return new Customer(new CustomerId(), fullName, birthDate, email, phone, document,
-                promotionNotificationsAllowed, false, OffsetDateTime.now(ZoneOffset.UTC), null, LoyaltyPoints.ZERO);
+                promotionNotificationsAllowed, false, OffsetDateTime.now(ZoneOffset.UTC), null, LoyaltyPoints.ZERO,
+                address);
     }
 
     @Builder(builderClassName = "ExistingCustomerBuilder", builderMethodName = "existing")
     private Customer(CustomerId id, FullName fullName, BirthDate birthDate, Email email, Phone phone,
                      Document document, Boolean promotionNotificationsAllowed, Boolean archived,
-                     OffsetDateTime registeredAt, OffsetDateTime archivedAt, LoyaltyPoints loyaltyPoints) {
+                     OffsetDateTime registeredAt, OffsetDateTime archivedAt, LoyaltyPoints loyaltyPoints,
+                     Address address) {
         this.setId(id);
         this.setFullName(fullName);
         this.setBirthDate(birthDate);
@@ -52,6 +57,7 @@ public class Customer {
         this.setRegisteredAt(registeredAt);
         this.setArchivedAt(archivedAt);
         this.setLoyaltyPoints(loyaltyPoints);
+        this.setAddress(address);
     }
 
     public void addLoyaltyPoints(LoyaltyPoints loyaltyPoints) {
@@ -69,6 +75,10 @@ public class Customer {
         this.setPhone(new Phone("000-000-0000"));
         this.setDocument(new Document("000-00-0000"));
         this.setPromotionNotificationsAllowed(false);
+        this.setAddress(this.address().toBuilder()
+                .number("Anonymized")
+                .complement(null)
+                .build());
     }
 
     public void enablePromotionNotifications() {
@@ -94,6 +104,11 @@ public class Customer {
     public void changePhone(Phone phone) {
         this.verifyIfChangeable();
         this.setPhone(phone);
+    }
+
+    public void changeAddress(Address address) {
+        this.verifyIfChangeable();
+        this.setAddress(address);
     }
 
     private void verifyIfChangeable() {
@@ -146,6 +161,10 @@ public class Customer {
         return loyaltyPoints;
     }
 
+    public Address address() {
+        return address;
+    }
+
     private void setId(CustomerId id) {
         Objects.requireNonNull(id, VALIDATION_ERROR_ID_IS_NULL);
         this.id = id;
@@ -196,6 +215,11 @@ public class Customer {
     private void setLoyaltyPoints(LoyaltyPoints loyaltyPoints) {
         Objects.requireNonNull(loyaltyPoints, VALIDATION_ERROR_LOYALTY_POINTS_IS_NULL);
         this.loyaltyPoints = loyaltyPoints;
+    }
+
+    private void setAddress(Address address) {
+        Objects.requireNonNull(address, VALIDATION_ERROR_ADDRESS_IS_NULL);
+        this.address = address;
     }
 
     @Override

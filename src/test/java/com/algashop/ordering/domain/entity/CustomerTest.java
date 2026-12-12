@@ -1,6 +1,7 @@
 package com.algashop.ordering.domain.entity;
 
 import com.algashop.ordering.domain.exception.CustomerArchivedException;
+import com.algashop.ordering.domain.valueobject.Address;
 import com.algashop.ordering.domain.valueobject.BirthDate;
 import com.algashop.ordering.domain.valueobject.CustomerId;
 import com.algashop.ordering.domain.valueobject.Document;
@@ -8,6 +9,7 @@ import com.algashop.ordering.domain.valueobject.Email;
 import com.algashop.ordering.domain.valueobject.FullName;
 import com.algashop.ordering.domain.valueobject.LoyaltyPoints;
 import com.algashop.ordering.domain.valueobject.Phone;
+import com.algashop.ordering.domain.valueobject.ZipCode;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,6 +38,15 @@ class CustomerTest {
     private static final Document DOCUMENT = new Document("255-08-0578");
     private static final FullName ANONYMOUS = new FullName("Anonymous", "Anonymous");
     private static final Phone ANONYMOUS_PHONE = new Phone("000-000-0000");
+    private static final Address ADDRESS = Address.builder()
+            .street("Bourbon Street")
+            .number("1134")
+            .complement("Apt. 114")
+            .neighborhood("North Ville")
+            .city("York")
+            .state("South California")
+            .zipCode(new ZipCode("12345"))
+            .build();
 
     private final CustomerId id = new CustomerId();
     private final OffsetDateTime registeredAt = OffsetDateTime.now();
@@ -47,7 +58,8 @@ class CustomerTest {
                 .email(EMAIL)
                 .phone(PHONE)
                 .document(DOCUMENT)
-                .promotionNotificationsAllowed(true);
+                .promotionNotificationsAllowed(true)
+                .address(ADDRESS);
     }
 
     private Customer.ExistingCustomerBuilder existingCustomerBuilder() {
@@ -61,7 +73,8 @@ class CustomerTest {
                 .promotionNotificationsAllowed(true)
                 .archived(false)
                 .registeredAt(registeredAt)
-                .loyaltyPoints(LoyaltyPoints.ZERO);
+                .loyaltyPoints(LoyaltyPoints.ZERO)
+                .address(ADDRESS);
     }
 
     private Customer newCustomer() {
@@ -94,6 +107,16 @@ class CustomerTest {
             assertThat(customer.isArchived()).isFalse();
             assertThat(customer.archivedAt()).isNull();
             assertThat(customer.loyaltyPoints()).isEqualTo(LoyaltyPoints.ZERO);
+            assertThat(customer.address()).isEqualTo(ADDRESS);
+        }
+
+        @Test
+        void shouldFailWhenBrandNewCustomerAddressIsNull() {
+            Customer.BrandNewCustomerBuilder builder = brandNewCustomerBuilder().address(null);
+
+            assertThatExceptionOfType(NullPointerException.class)
+                    .isThrownBy(builder::build)
+                    .withMessage(VALIDATION_ERROR_ADDRESS_IS_NULL);
         }
 
         @Test
@@ -136,7 +159,8 @@ class CustomerTest {
                     nullField("document", b -> b.document(null), VALIDATION_ERROR_DOCUMENT_IS_NULL),
                     nullField("archived", b -> b.archived(null), VALIDATION_ERROR_ARCHIVED_IS_NULL),
                     nullField("registeredAt", b -> b.registeredAt(null), VALIDATION_ERROR_REGISTERED_AT_IS_NULL),
-                    nullField("loyaltyPoints", b -> b.loyaltyPoints(null), VALIDATION_ERROR_LOYALTY_POINTS_IS_NULL)
+                    nullField("loyaltyPoints", b -> b.loyaltyPoints(null), VALIDATION_ERROR_LOYALTY_POINTS_IS_NULL),
+                    nullField("address", b -> b.address(null), VALIDATION_ERROR_ADDRESS_IS_NULL)
             );
         }
 
@@ -252,6 +276,30 @@ class CustomerTest {
     }
 
     @Nested
+    class ChangeAddress {
+
+        @Test
+        void shouldChangeAddress() {
+            Customer customer = newCustomer();
+            Address newAddress = ADDRESS.toBuilder().street("Main Street").number("42").build();
+
+            customer.changeAddress(newAddress);
+
+            assertThat(customer.address()).isEqualTo(newAddress);
+        }
+
+        @Test
+        void shouldFailWhenNewAddressIsNull() {
+            Customer customer = newCustomer();
+
+            assertThatExceptionOfType(NullPointerException.class)
+                    .isThrownBy(() -> customer.changeAddress(null))
+                    .withMessage(VALIDATION_ERROR_ADDRESS_IS_NULL);
+            assertThat(customer.address()).isEqualTo(ADDRESS);
+        }
+    }
+
+    @Nested
     class AddLoyaltyPoints {
 
         @Test
@@ -324,6 +372,8 @@ class CustomerTest {
             assertThat(customer.email()).isNotEqualTo(EMAIL);
             assertThat(customer.email().value()).endsWith("@anonymous.com");
             assertThat(customer.isPromotionNotificationsAllowed()).isFalse();
+            assertThat(customer.address()).isEqualTo(
+                    ADDRESS.toBuilder().number("Anonymized").complement(null).build());
         }
 
         @Test
@@ -392,6 +442,17 @@ class CustomerTest {
                     .isThrownBy(() -> customer.changePhone(newPhone))
                     .withMessage(ERROR_CUSTOMER_ARCHIVED);
             assertThat(customer.phone()).isEqualTo(ANONYMOUS_PHONE);
+        }
+
+        @Test
+        void shouldFailWhenChangingAddressOfArchivedCustomer() {
+            Customer customer = archivedCustomer();
+            Address address = customer.address();
+
+            assertThatExceptionOfType(CustomerArchivedException.class)
+                    .isThrownBy(() -> customer.changeAddress(ADDRESS))
+                    .withMessage(ERROR_CUSTOMER_ARCHIVED);
+            assertThat(customer.address()).isEqualTo(address);
         }
 
         @Test

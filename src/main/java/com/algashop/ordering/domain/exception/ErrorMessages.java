@@ -32,6 +32,21 @@ public final class ErrorMessages {
     public static final String VALIDATION_ERROR_LOYALTY_POINTS_CANNOT_BE_NEGATIVE = "LoyaltyPoints cannot be negative";
     public static final String VALIDATION_ERROR_LOYALTY_POINTS_MUST_BE_POSITIVE = "LoyaltyPoints must be positive";
 
+    public static final String VALIDATION_ERROR_ADDRESS_IS_NULL = "Address cannot be null";
+    public static final String VALIDATION_ERROR_STREET_IS_NULL = "Street cannot be null";
+    public static final String VALIDATION_ERROR_STREET_IS_BLANK = "Street cannot be blank";
+    public static final String VALIDATION_ERROR_NUMBER_IS_NULL = "Number cannot be null";
+    public static final String VALIDATION_ERROR_NUMBER_IS_BLANK = "Number cannot be blank";
+    public static final String VALIDATION_ERROR_NEIGHBORHOOD_IS_NULL = "Neighborhood cannot be null";
+    public static final String VALIDATION_ERROR_NEIGHBORHOOD_IS_BLANK = "Neighborhood cannot be blank";
+    public static final String VALIDATION_ERROR_CITY_IS_NULL = "City cannot be null";
+    public static final String VALIDATION_ERROR_CITY_IS_BLANK = "City cannot be blank";
+    public static final String VALIDATION_ERROR_STATE_IS_NULL = "State cannot be null";
+    public static final String VALIDATION_ERROR_STATE_IS_BLANK = "State cannot be blank";
+
+    public static final String VALIDATION_ERROR_ZIP_CODE_IS_NULL = "ZipCode cannot be null";
+    public static final String VALIDATION_ERROR_ZIP_CODE_IS_INVALID = "ZipCode must have exactly 5 digits";
+
     public static final String ERROR_CUSTOMER_ARCHIVED = "Customer is archived and cannot be changed";
 
 }
