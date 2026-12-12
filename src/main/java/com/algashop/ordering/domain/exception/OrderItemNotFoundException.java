@@ -7,8 +7,8 @@ import static com.algashop.ordering.domain.exception.ErrorMessages.ERROR_ORDER_I
 
 public class OrderItemNotFoundException extends DomainException {
 
-    public OrderItemNotFoundException(OrderId id, OrderItemId orderItemId) {
-        super(String.format(ERROR_ORDER_ITEM_NOT_FOUND, id, orderItemId));
+    public OrderItemNotFoundException(OrderId orderId, OrderItemId orderItemId) {
+        super(String.format(ERROR_ORDER_ITEM_NOT_FOUND, orderId, orderItemId));
     }
 
 }

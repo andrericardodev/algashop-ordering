@@ -6,8 +6,8 @@ import static com.algashop.ordering.domain.exception.ErrorMessages.ERROR_PRODUCT
 
 public class ProductOutOfStockException extends DomainException {
 
-    public ProductOutOfStockException(ProductId id) {
-        super(String.format(ERROR_PRODUCT_OUT_OF_STOCK, id));
+    public ProductOutOfStockException(ProductId productId) {
+        super(String.format(ERROR_PRODUCT_OUT_OF_STOCK, productId));
     }
 
 }

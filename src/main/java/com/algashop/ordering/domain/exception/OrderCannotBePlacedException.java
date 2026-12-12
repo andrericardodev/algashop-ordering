@@ -4,8 +4,8 @@ import com.algashop.ordering.domain.valueobject.id.OrderId;
 
 public class OrderCannotBePlacedException extends DomainException {
 
-    public OrderCannotBePlacedException(String messageTemplate, OrderId id) {
-        super(String.format(messageTemplate, id));
+    public OrderCannotBePlacedException(String messageTemplate, OrderId orderId) {
+        super(String.format(messageTemplate, orderId));
     }
 
 }

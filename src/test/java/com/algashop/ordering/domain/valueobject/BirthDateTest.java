@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 
 import static com.algashop.ordering.domain.exception.ErrorMessages.VALIDATION_ERROR_BIRTHDATE_IS_NULL;
-import static com.algashop.ordering.domain.exception.ErrorMessages.VALIDATION_ERROR_BIRTHDATE_MUST_IN_PAST;
+import static com.algashop.ordering.domain.exception.ErrorMessages.VALIDATION_ERROR_BIRTHDATE_MUST_BE_IN_PAST;
 import static org.assertj.core.api.Assertions.*;
 
 class BirthDateTest {
@@ -41,6 +41,6 @@ class BirthDateTest {
 
         assertThatExceptionOfType(IllegalArgumentException.class)
                 .isThrownBy(() -> new BirthDate(tomorrow))
-                .withMessage(VALIDATION_ERROR_BIRTHDATE_MUST_IN_PAST);
+                .withMessage(VALIDATION_ERROR_BIRTHDATE_MUST_BE_IN_PAST);
     }
 }

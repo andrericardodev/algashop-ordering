@@ -7,8 +7,8 @@ import static com.algashop.ordering.domain.exception.ErrorMessages.ERROR_ORDER_S
 
 public class OrderStatusCannotBeChangedException extends DomainException {
 
-    public OrderStatusCannotBeChangedException(OrderId id, OrderStatus currentStatus, OrderStatus newStatus) {
-        super(String.format(ERROR_ORDER_STATUS_CANNOT_BE_CHANGED, id, currentStatus, newStatus));
+    public OrderStatusCannotBeChangedException(OrderId orderId, OrderStatus currentStatus, OrderStatus newStatus) {
+        super(String.format(ERROR_ORDER_STATUS_CANNOT_BE_CHANGED, orderId, currentStatus, newStatus));
     }
 
 }

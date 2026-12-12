@@ -7,8 +7,8 @@ import static com.algashop.ordering.domain.exception.ErrorMessages.ERROR_ORDER_N
 
 public class OrderNotEditableException extends DomainException {
 
-    public OrderNotEditableException(OrderId id, OrderStatus status) {
-        super(String.format(ERROR_ORDER_NOT_EDITABLE, id, status));
+    public OrderNotEditableException(OrderId orderId, OrderStatus status) {
+        super(String.format(ERROR_ORDER_NOT_EDITABLE, orderId, status));
     }
 
 }
