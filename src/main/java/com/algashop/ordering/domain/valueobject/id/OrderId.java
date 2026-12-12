@@ -17,6 +17,18 @@ public record OrderId(TSID value) {
         this(IdGenerator.generateTSID());
     }
 
+    public OrderId(long value) {
+        this(TSID.from(value));
+    }
+
+    public OrderId(String value) {
+        this(TSID.from(Objects.requireNonNull(value, VALIDATION_ERROR_ID_IS_NULL)));
+    }
+
+    public long toLong() {
+        return value.toLong();
+    }
+
     @Override
     public String toString() {
         return value.toString();

@@ -30,7 +30,34 @@ class OrderIdTest {
     @Test
     void shouldFailWhenValueIsNull() {
         assertThatExceptionOfType(NullPointerException.class)
-                .isThrownBy(() -> new OrderId(null))
+                .isThrownBy(() -> new OrderId((TSID) null))
                 .withMessage(VALIDATION_ERROR_ID_IS_NULL);
+    }
+
+    @Test
+    void shouldConvertFromAndToLong() {
+        OrderId orderId = new OrderId();
+
+        assertThat(new OrderId(orderId.toLong())).isEqualTo(orderId);
+    }
+
+    @Test
+    void shouldConvertFromAndToString() {
+        OrderId orderId = new OrderId();
+
+        assertThat(new OrderId(orderId.toString())).isEqualTo(orderId);
+    }
+
+    @Test
+    void shouldFailWhenStringIsNull() {
+        assertThatExceptionOfType(NullPointerException.class)
+                .isThrownBy(() -> new OrderId((String) null))
+                .withMessage(VALIDATION_ERROR_ID_IS_NULL);
+    }
+
+    @Test
+    void shouldFailWhenStringIsNotAValidTsid() {
+        assertThatExceptionOfType(IllegalArgumentException.class)
+                .isThrownBy(() -> new OrderId("invalid"));
     }
 }
