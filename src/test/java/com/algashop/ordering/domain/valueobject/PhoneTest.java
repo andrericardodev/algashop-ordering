@@ -21,6 +21,19 @@ class PhoneTest {
     }
 
     @Test
+    void shouldTrimValue() {
+        Phone value = new Phone("  123-45-6789 \t");
+
+        assertThat(value.value()).isEqualTo("123-45-6789");
+        assertThat(value).hasToString("123-45-6789");
+    }
+
+    @Test
+    void shouldBeEqualWhenValuesDifferOnlyBySurroundingWhitespace() {
+        assertThat(new Phone(" 123-45-6789")).isEqualTo(new Phone("123-45-6789 "));
+    }
+
+    @Test
     void shouldFailWhenValueIsNull() {
         assertThatExceptionOfType(NullPointerException.class)
                 .isThrownBy(() -> new Phone(null))
