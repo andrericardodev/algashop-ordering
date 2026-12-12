@@ -16,7 +16,9 @@ class EmailTest {
         Email email = new Email("john.doe@gmail.com");
 
         assertThat(email.value()).isEqualTo("john.doe@gmail.com");
-        assertThat(email).isEqualTo(new Email("john.doe@gmail.com"));
+        assertThat(email)
+                .isEqualTo(new Email("john.doe@gmail.com"))
+                .hasToString("john.doe@gmail.com");
     }
 
     @Test

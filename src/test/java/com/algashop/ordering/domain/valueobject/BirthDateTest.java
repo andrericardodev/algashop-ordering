@@ -16,6 +16,11 @@ class BirthDateTest {
     }
 
     @Test
+    void shouldUseIsoDateAsStringRepresentation() {
+        assertThat(new BirthDate(LocalDate.of(1991, 7, 5))).hasToString("1991-07-05");
+    }
+
+    @Test
     void shouldCalculateAge() {
         LocalDate date = LocalDate.now().minusYears(30);
 

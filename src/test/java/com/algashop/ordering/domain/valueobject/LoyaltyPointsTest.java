@@ -16,6 +16,11 @@ class LoyaltyPointsTest {
     }
 
     @Test
+    void shouldUseValueAsStringRepresentation() {
+        assertThat(new LoyaltyPoints(15)).hasToString("15");
+    }
+
+    @Test
     void shouldAddPointsReturningNewInstance() {
         LoyaltyPoints original = new LoyaltyPoints(15);
 
