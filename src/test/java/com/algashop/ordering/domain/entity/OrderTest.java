@@ -14,16 +14,20 @@ import com.algashop.ordering.domain.valueobject.Quantity;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static com.algashop.ordering.domain.entity.OrderTestDataBuilder.*;
 import static com.algashop.ordering.domain.exception.ErrorMessages.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 class OrderTest {
 
@@ -52,26 +56,59 @@ class OrderTest {
         }
 
         @Test
-        void shouldRestoreExistingOrderWithPastDeliveryDate() {
-            Order order = existingOrder().status(OrderStatus.READY).build();
+        void shouldRestoreExistingOrderKeepingAllValues() {
+            OrderItem item = brandNewItem().build();
+            Money informedTotal = new Money("999.99");
+            Quantity informedItems = new Quantity(7);
 
-            assertThat(order.isReady()).isTrue();
+            Order order = existingOrder(OrderStatus.READY)
+                    .canceledAt(CANCELED_AT)
+                    .totalAmount(informedTotal)
+                    .totalItems(informedItems)
+                    .items(List.of(item))
+                    .build();
+
+            assertThat(order.id()).isEqualTo(ORDER_ID);
             assertThat(order.customerId()).isEqualTo(CUSTOMER_ID);
+            assertThat(order.totalAmount()).isEqualTo(informedTotal);
+            assertThat(order.shippingCost()).isEqualTo(SHIPPING_COST);
+            assertThat(order.totalItems()).isEqualTo(informedItems);
+            assertThat(order.placedAt()).isEqualTo(PLACED_AT);
+            assertThat(order.paidAt()).isEqualTo(PAID_AT);
+            assertThat(order.readyAt()).isEqualTo(READY_AT);
+            assertThat(order.canceledAt()).isEqualTo(CANCELED_AT);
+            assertThat(order.expectedDeliveryDate()).isEqualTo(PAST_DELIVERY_DATE);
+            assertThat(order.shipping()).isEqualTo(SHIPPING);
+            assertThat(order.billing()).isEqualTo(BILLING);
             assertThat(order.paymentMethod()).isEqualTo(PaymentMethod.CREDIT_CARD);
-            assertThat(order.expectedDeliveryDate()).isEqualTo(LocalDate.of(2025, 1, 15));
-            assertThat(order.items()).hasSize(1);
+            assertThat(order.status()).isEqualTo(OrderStatus.READY);
+            assertThat(order.items()).containsExactly(item);
         }
 
         @Test
-        void shouldFailWhenCustomerIdIsNull() {
-            Order.ExistingOrderBuilder builder = existingOrder().customerId(null);
-
+        void shouldFailToCreateDraftWithoutCustomer() {
             assertThatExceptionOfType(NullPointerException.class)
                     .isThrownBy(() -> Order.draft(null))
                     .withMessage(VALIDATION_ERROR_CUSTOMER_ID_IS_NULL);
+        }
+
+        @ParameterizedTest
+        @MethodSource("ordersMissingRequiredValue")
+        void shouldFailToRestoreWithoutRequiredValue(Order.ExistingOrderBuilder builder, String message) {
             assertThatExceptionOfType(NullPointerException.class)
                     .isThrownBy(builder::build)
-                    .withMessage(VALIDATION_ERROR_CUSTOMER_ID_IS_NULL);
+                    .withMessage(message);
+        }
+
+        static Stream<Arguments> ordersMissingRequiredValue() {
+            return Stream.of(
+                    arguments(existingOrder().id(null), VALIDATION_ERROR_ID_IS_NULL),
+                    arguments(existingOrder().customerId(null), VALIDATION_ERROR_CUSTOMER_ID_IS_NULL),
+                    arguments(existingOrder().totalAmount(null), VALIDATION_ERROR_TOTAL_AMOUNT_IS_NULL),
+                    arguments(existingOrder().shippingCost(null), VALIDATION_ERROR_SHIPPING_COST_IS_NULL),
+                    arguments(existingOrder().totalItems(null), VALIDATION_ERROR_TOTAL_ITEMS_IS_NULL),
+                    arguments(existingOrder().status(null), VALIDATION_ERROR_ORDER_STATUS_IS_NULL),
+                    arguments(existingOrder().items(null), VALIDATION_ERROR_ORDER_ITEMS_IS_NULL));
         }
 
         @Test
@@ -79,7 +116,7 @@ class OrderTest {
             OrderId id = new OrderId();
             Order order = existingOrder().id(id).build();
 
-            assertThat(order).isEqualTo(existingOrder().id(id).status(OrderStatus.PAID).build())
+            assertThat(order).isEqualTo(existingOrder(OrderStatus.PAID).id(id).build())
                     .hasSameHashCodeAs(existingOrder().id(id).build())
                     .isNotEqualTo(Order.draft(CUSTOMER_ID))
                     .isNotEqualTo(null);
@@ -122,7 +159,7 @@ class OrderTest {
             ProductName newName = new ProductName("Notebook Pro");
             Money newPrice = new Money("90.00");
 
-            order.addItem(new Product(PRODUCT_ID, newName, newPrice, true), new Quantity(1));
+            order.addItem(PRODUCT.toBuilder().name(newName).price(newPrice).build(), new Quantity(1));
 
             assertThat(order.items()).singleElement().satisfies(item -> {
                 assertThat(item.productName()).isEqualTo(newName);
@@ -135,7 +172,7 @@ class OrderTest {
         @Test
         void shouldFailAndKeepItemWhenAddingInvalidQuantityOfProductAlreadyInOrder() {
             Order order = completeDraft();
-            Product repriced = new Product(PRODUCT_ID, PRODUCT_NAME, new Money("90.00"), true);
+            Product repriced = PRODUCT.toBuilder().price(new Money("90.00")).build();
 
             assertThatExceptionOfType(IllegalArgumentException.class)
                     .isThrownBy(() -> order.addItem(repriced, Quantity.ZERO))
@@ -148,7 +185,7 @@ class OrderTest {
                 assertThat(item.quantity()).isEqualTo(QUANTITY);
                 assertThat(item.price()).isEqualTo(PRICE);
             });
-            assertThat(order.totalAmount()).isEqualTo(new Money("216.00"));
+            assertThat(order.totalAmount()).isEqualTo(TOTAL_AMOUNT);
         }
 
         @Test
@@ -257,29 +294,39 @@ class OrderTest {
                     .isThrownBy(() -> order.changeItemQuantity(itemId, Quantity.ZERO))
                     .withMessage(VALIDATION_ERROR_QUANTITY_MUST_BE_POSITIVE);
             assertThat(order.totalItems()).isEqualTo(QUANTITY);
-            assertThat(order.totalAmount()).isEqualTo(new Money("216.00"));
+            assertThat(order.totalAmount()).isEqualTo(TOTAL_AMOUNT);
         }
 
         @Test
-        void shouldReplaceShippingCostInTotal() {
+        void shouldReplaceShippingAndItsCostInTotal() {
             Order order = completeDraft();
-            LocalDate today = LocalDate.now();
+            LocalDate newDate = tomorrow().plusDays(1);
 
-            order.changeShipping(SHIPPING, new Money("20.00"), today.plusDays(1));
+            order.changeShipping(OTHER_SHIPPING, new Money("20.00"), newDate);
 
-            assertThat(order.shipping()).isEqualTo(SHIPPING);
+            assertThat(order.shipping()).isEqualTo(OTHER_SHIPPING);
             assertThat(order.shippingCost()).isEqualTo(new Money("20.00"));
-            assertThat(order.expectedDeliveryDate()).isEqualTo(today.plusDays(1));
+            assertThat(order.expectedDeliveryDate()).isEqualTo(newDate);
             assertThat(order.totalAmount()).isEqualTo(new Money("221.00"));
         }
 
         @Test
-        void shouldChangeBilling() {
-            Order order = Order.draft(CUSTOMER_ID);
+        void shouldAllowDeliveryToday() {
+            Order order = completeDraft();
+            LocalDate today = today();
 
-            order.changeBilling(BILLING);
+            order.changeShipping(SHIPPING, SHIPPING_COST, today);
 
-            assertThat(order.billing()).isEqualTo(BILLING);
+            assertThat(order.expectedDeliveryDate()).isEqualTo(today);
+        }
+
+        @Test
+        void shouldReplaceBilling() {
+            Order order = completeDraft();
+
+            order.changeBilling(OTHER_BILLING);
+
+            assertThat(order.billing()).isEqualTo(OTHER_BILLING);
         }
 
         @Test
@@ -302,34 +349,38 @@ class OrderTest {
         }
 
         @Test
-        void shouldFailWhenBillingIsNull() {
-            Order order = Order.draft(CUSTOMER_ID);
+        void shouldKeepBillingWhenNewOneIsNull() {
+            Order order = completeDraft();
 
             assertThatExceptionOfType(NullPointerException.class)
                     .isThrownBy(() -> order.changeBilling(null))
                     .withMessage(VALIDATION_ERROR_BILLING_INFO_IS_NULL);
+            assertThat(order.billing()).isEqualTo(BILLING);
         }
 
         @Test
         void shouldKeepStateWhenShippingIsInvalid() {
-            Order order = Order.draft(CUSTOMER_ID);
-            LocalDate tomorrow = LocalDate.now().plusDays(1);
-            LocalDate yesterday = LocalDate.now().minusDays(1);
+            Order order = completeDraft();
+            LocalDate currentDate = order.expectedDeliveryDate();
+            Money newCost = new Money("20.00");
+            LocalDate yesterday = today().minusDays(1);
 
             assertThatExceptionOfType(NullPointerException.class)
-                    .isThrownBy(() -> order.changeShipping(null, SHIPPING_COST, tomorrow))
+                    .isThrownBy(() -> order.changeShipping(null, newCost, tomorrow()))
                     .withMessage(VALIDATION_ERROR_SHIPPING_INFO_IS_NULL);
             assertThatExceptionOfType(NullPointerException.class)
-                    .isThrownBy(() -> order.changeShipping(SHIPPING, null, tomorrow))
+                    .isThrownBy(() -> order.changeShipping(OTHER_SHIPPING, null, tomorrow()))
                     .withMessage(VALIDATION_ERROR_SHIPPING_COST_IS_NULL);
             assertThatExceptionOfType(NullPointerException.class)
-                    .isThrownBy(() -> order.changeShipping(SHIPPING, SHIPPING_COST, null))
+                    .isThrownBy(() -> order.changeShipping(OTHER_SHIPPING, newCost, null))
                     .withMessage(VALIDATION_ERROR_EXPECTED_DELIVERY_DATE_IS_NULL);
             assertThatExceptionOfType(IllegalArgumentException.class)
-                    .isThrownBy(() -> order.changeShipping(SHIPPING, SHIPPING_COST, yesterday))
+                    .isThrownBy(() -> order.changeShipping(OTHER_SHIPPING, newCost, yesterday))
                     .withMessage(VALIDATION_ERROR_EXPECTED_DELIVERY_DATE_IN_PAST);
-            assertThat(order.shipping()).isNull();
-            assertThat(order.shippingCost()).isEqualTo(Money.ZERO);
+            assertThat(order.shipping()).isEqualTo(SHIPPING);
+            assertThat(order.shippingCost()).isEqualTo(SHIPPING_COST);
+            assertThat(order.expectedDeliveryDate()).isEqualTo(currentDate);
+            assertThat(order.totalAmount()).isEqualTo(TOTAL_AMOUNT);
         }
 
         @Test
@@ -342,8 +393,7 @@ class OrderTest {
         @ParameterizedTest
         @EnumSource(value = OrderStatus.class, mode = EnumSource.Mode.EXCLUDE, names = "DRAFT")
         void shouldNotBeEditableOutsideDraft(OrderStatus status) {
-            Order order = existingOrder().status(status).build();
-            LocalDate tomorrow = LocalDate.now().plusDays(1);
+            Order order = existingOrder(status).build();
             OrderItemId itemId = order.items().get(0).id();
 
             assertThatExceptionOfType(OrderNotEditableException.class)
@@ -358,7 +408,7 @@ class OrderTest {
             assertThatExceptionOfType(OrderNotEditableException.class)
                     .isThrownBy(() -> order.changePaymentMethod(PaymentMethod.GATEWAY_BALANCE));
             assertThatExceptionOfType(OrderNotEditableException.class)
-                    .isThrownBy(() -> order.changeShipping(SHIPPING, SHIPPING_COST, tomorrow));
+                    .isThrownBy(() -> order.changeShipping(SHIPPING, SHIPPING_COST, tomorrow()));
         }
     }
 
@@ -390,7 +440,7 @@ class OrderTest {
         @ParameterizedTest
         @EnumSource(value = OrderStatus.class, mode = EnumSource.Mode.EXCLUDE, names = "CANCELED")
         void shouldCancelFromAnyOtherStatus(OrderStatus status) {
-            Order order = existingOrder().status(status).build();
+            Order order = existingOrder(status).build();
 
             order.cancel();
 
@@ -401,7 +451,7 @@ class OrderTest {
         @Test
         void shouldRejectInvalidTransitionsKeepingState() {
             Order draft = completeDraft();
-            Order canceled = existingOrder().status(OrderStatus.CANCELED).build();
+            Order canceled = existingOrder(OrderStatus.CANCELED).build();
 
             assertThatExceptionOfType(OrderStatusCannotBeChangedException.class)
                     .isThrownBy(draft::markAsPaid)
@@ -411,6 +461,18 @@ class OrderTest {
             assertThatExceptionOfType(OrderStatusCannotBeChangedException.class).isThrownBy(canceled::cancel);
             assertThat(draft.isDraft()).isTrue();
             assertThat(draft.paidAt()).isNull();
+        }
+
+        @Test
+        void shouldCheckCompletenessBeforeStatusWhenPlacing() {
+            Order order = Order.draft(CUSTOMER_ID);
+            order.cancel();
+
+            assertThatExceptionOfType(OrderCannotBePlacedException.class)
+                    .isThrownBy(order::place)
+                    .withMessage(ERROR_ORDER_WITHOUT_ITEMS, order.id());
+            assertThat(order.isCanceled()).isTrue();
+            assertThat(order.placedAt()).isNull();
         }
 
         @Test
@@ -426,7 +488,7 @@ class OrderTest {
                     .isThrownBy(order::place)
                     .withMessage(ERROR_ORDER_WITHOUT_SHIPPING, order.id());
 
-            order.changeShipping(SHIPPING, SHIPPING_COST, LocalDate.now().plusDays(1));
+            order.changeShipping(SHIPPING, SHIPPING_COST, tomorrow());
             assertThatExceptionOfType(OrderCannotBePlacedException.class)
                     .isThrownBy(order::place)
                     .withMessage(ERROR_ORDER_WITHOUT_BILLING, order.id());
