@@ -203,16 +203,16 @@ public class Order {
 
     private void verifyIfReadyToBePlaced() {
         if (this.items.isEmpty()) {
-            throw new OrderCannotBePlacedException(ERROR_ORDER_WITHOUT_ITEMS, this.id());
+            throw OrderCannotBePlacedException.withoutItems(this.id());
         }
         if (this.shipping() == null) {
-            throw new OrderCannotBePlacedException(ERROR_ORDER_WITHOUT_SHIPPING, this.id());
+            throw OrderCannotBePlacedException.withoutShipping(this.id());
         }
         if (this.billing() == null) {
-            throw new OrderCannotBePlacedException(ERROR_ORDER_WITHOUT_BILLING, this.id());
+            throw OrderCannotBePlacedException.withoutBilling(this.id());
         }
         if (this.paymentMethod() == null) {
-            throw new OrderCannotBePlacedException(ERROR_ORDER_WITHOUT_PAYMENT_METHOD, this.id());
+            throw OrderCannotBePlacedException.withoutPaymentMethod(this.id());
         }
     }
 
