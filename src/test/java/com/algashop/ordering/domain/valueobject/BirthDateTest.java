@@ -3,6 +3,7 @@ package com.algashop.ordering.domain.valueobject;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 
 import static com.algashop.ordering.domain.exception.ErrorMessages.VALIDATION_ERROR_BIRTHDATE_IS_NULL;
 import static com.algashop.ordering.domain.exception.ErrorMessages.VALIDATION_ERROR_BIRTHDATE_MUST_BE_IN_PAST;
@@ -12,7 +13,7 @@ class BirthDateTest {
 
     @Test
     void shouldAcceptToday() {
-        assertThatNoException().isThrownBy(() -> new BirthDate(LocalDate.now()));
+        assertThatNoException().isThrownBy(() -> new BirthDate(LocalDate.now(ZoneOffset.UTC)));
     }
 
     @Test
@@ -22,7 +23,7 @@ class BirthDateTest {
 
     @Test
     void shouldCalculateAge() {
-        LocalDate date = LocalDate.now().minusYears(30);
+        LocalDate date = LocalDate.now(ZoneOffset.UTC).minusYears(30);
 
         assertThat(new BirthDate(date).age()).isEqualTo(30);
         assertThat(new BirthDate(date.plusDays(1)).age()).isEqualTo(29);
@@ -37,7 +38,7 @@ class BirthDateTest {
 
     @Test
     void shouldFailWhenDateIsInTheFuture() {
-        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        LocalDate tomorrow = LocalDate.now(ZoneOffset.UTC).plusDays(1);
 
         assertThatExceptionOfType(IllegalArgumentException.class)
                 .isThrownBy(() -> new BirthDate(tomorrow))
