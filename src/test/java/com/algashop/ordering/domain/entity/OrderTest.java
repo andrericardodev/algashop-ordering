@@ -25,6 +25,7 @@ import java.util.stream.Stream;
 
 import static com.algashop.ordering.domain.entity.OrderTestDataBuilder.*;
 import static com.algashop.ordering.domain.exception.ErrorMessages.*;
+import static com.algashop.ordering.domain.valueobject.ProductTestDataBuilder.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
@@ -130,7 +131,7 @@ class OrderTest {
         void shouldAddItemsAndRecalculateTotals() {
             Order order = completeDraft();
 
-            order.addItem(CHEAP_PRODUCT, new Quantity(3));
+            order.addItem(cheapProduct().build(), new Quantity(3));
 
             assertThat(order.items()).hasSize(2);
             assertThat(order.totalItems()).isEqualTo(new Quantity(5));
@@ -142,7 +143,7 @@ class OrderTest {
             Order order = completeDraft();
             OrderItemId itemId = order.items().get(0).id();
 
-            order.addItem(PRODUCT, new Quantity(3));
+            order.addItem(validProduct().build(), new Quantity(3));
 
             assertThat(order.items()).singleElement().satisfies(item -> {
                 assertThat(item.id()).isEqualTo(itemId);
@@ -159,7 +160,7 @@ class OrderTest {
             ProductName newName = new ProductName("Notebook Pro");
             Money newPrice = new Money("90.00");
 
-            order.addItem(PRODUCT.toBuilder().name(newName).price(newPrice).build(), new Quantity(1));
+            order.addItem(validProduct().name(newName).price(newPrice).build(), new Quantity(1));
 
             assertThat(order.items()).singleElement().satisfies(item -> {
                 assertThat(item.productName()).isEqualTo(newName);
@@ -172,7 +173,7 @@ class OrderTest {
         @Test
         void shouldFailAndKeepItemWhenAddingInvalidQuantityOfProductAlreadyInOrder() {
             Order order = completeDraft();
-            Product repriced = PRODUCT.toBuilder().price(new Money("90.00")).build();
+            Product repriced = validProduct().price(new Money("90.00")).build();
 
             assertThatExceptionOfType(IllegalArgumentException.class)
                     .isThrownBy(() -> order.addItem(repriced, Quantity.ZERO))
@@ -192,7 +193,7 @@ class OrderTest {
         void shouldCopyProductDataToItem() {
             Order order = Order.draft(CUSTOMER_ID);
 
-            order.addItem(PRODUCT, QUANTITY);
+            order.addItem(validProduct().build(), QUANTITY);
 
             OrderItem item = order.items().get(0);
             assertThat(item.orderId()).isEqualTo(order.id());
@@ -205,7 +206,7 @@ class OrderTest {
         @Test
         void shouldNotAddInvalidItem() {
             Order order = Order.draft(CUSTOMER_ID);
-            Product outOfStock = PRODUCT.toBuilder().inStock(false).build();
+            Product outOfStock = outOfStockProduct().build();
 
             assertThatExceptionOfType(ProductOutOfStockException.class)
                     .isThrownBy(() -> order.addItem(outOfStock, QUANTITY))
@@ -214,7 +215,7 @@ class OrderTest {
                     .isThrownBy(() -> order.addItem(null, QUANTITY))
                     .withMessage(VALIDATION_ERROR_PRODUCT_IS_NULL);
             assertThatExceptionOfType(NullPointerException.class)
-                    .isThrownBy(() -> order.addItem(PRODUCT, null))
+                    .isThrownBy(() -> order.addItem(validProduct().build(), null))
                     .withMessage(VALIDATION_ERROR_QUANTITY_IS_NULL);
             assertThat(order.items()).isEmpty();
             assertThat(order.totalAmount()).isEqualTo(Money.ZERO);
@@ -223,7 +224,7 @@ class OrderTest {
         @Test
         void shouldRemoveOnlyGivenItemAndRecalculateTotals() {
             Order order = completeDraft();
-            order.addItem(CHEAP_PRODUCT, new Quantity(3));
+            order.addItem(cheapProduct().build(), new Quantity(3));
             OrderItem first = order.items().get(0);
             OrderItem second = order.items().get(1);
 
@@ -262,7 +263,7 @@ class OrderTest {
         @Test
         void shouldChangeOnlyGivenItemQuantityAndRecalculateTotals() {
             Order order = completeDraft();
-            order.addItem(CHEAP_PRODUCT, new Quantity(3));
+            order.addItem(cheapProduct().build(), new Quantity(3));
             OrderItem first = order.items().get(0);
             OrderItem second = order.items().get(1);
 
@@ -401,7 +402,7 @@ class OrderTest {
             assertThatExceptionOfType(OrderNotEditableException.class)
                     .isThrownBy(() -> order.changeItemQuantity(itemId, QUANTITY));
             assertThatExceptionOfType(OrderNotEditableException.class)
-                    .isThrownBy(() -> order.addItem(PRODUCT, QUANTITY))
+                    .isThrownBy(() -> order.addItem(validProduct().build(), QUANTITY))
                     .withMessage(ERROR_ORDER_NOT_EDITABLE, order.id(), status);
             assertThatExceptionOfType(OrderNotEditableException.class)
                     .isThrownBy(() -> order.changeBilling(BILLING));
@@ -483,7 +484,7 @@ class OrderTest {
                     .isThrownBy(order::place)
                     .withMessage(ERROR_ORDER_WITHOUT_ITEMS, order.id());
 
-            order.addItem(PRODUCT, QUANTITY);
+            order.addItem(validProduct().build(), QUANTITY);
             assertThatExceptionOfType(OrderCannotBePlacedException.class)
                     .isThrownBy(order::place)
                     .withMessage(ERROR_ORDER_WITHOUT_SHIPPING, order.id());

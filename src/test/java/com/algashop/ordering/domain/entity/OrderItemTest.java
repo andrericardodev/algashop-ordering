@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import static com.algashop.ordering.domain.entity.OrderTestDataBuilder.*;
 import static com.algashop.ordering.domain.exception.ErrorMessages.*;
+import static com.algashop.ordering.domain.valueobject.ProductTestDataBuilder.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 

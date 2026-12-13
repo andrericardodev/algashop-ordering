@@ -7,9 +7,6 @@ import com.algashop.ordering.domain.valueobject.FullName;
 import com.algashop.ordering.domain.valueobject.Money;
 import com.algashop.ordering.domain.valueobject.id.OrderId;
 import com.algashop.ordering.domain.valueobject.Phone;
-import com.algashop.ordering.domain.valueobject.Product;
-import com.algashop.ordering.domain.valueobject.id.ProductId;
-import com.algashop.ordering.domain.valueobject.ProductName;
 import com.algashop.ordering.domain.valueobject.Quantity;
 import com.algashop.ordering.domain.valueobject.ShippingInfo;
 
@@ -19,20 +16,18 @@ import java.time.ZoneOffset;
 import java.util.List;
 
 import static com.algashop.ordering.domain.valueobject.AddressTestDataBuilder.validAddress;
+import static com.algashop.ordering.domain.valueobject.ProductTestDataBuilder.PRICE;
+import static com.algashop.ordering.domain.valueobject.ProductTestDataBuilder.PRODUCT_ID;
+import static com.algashop.ordering.domain.valueobject.ProductTestDataBuilder.PRODUCT_NAME;
+import static com.algashop.ordering.domain.valueobject.ProductTestDataBuilder.validProduct;
 
 public final class OrderTestDataBuilder {
 
     public static final OrderId ORDER_ID = new OrderId();
     public static final CustomerId CUSTOMER_ID = new CustomerId();
-    public static final ProductId PRODUCT_ID = new ProductId();
-    public static final ProductName PRODUCT_NAME = new ProductName("Notebook");
-    public static final Money PRICE = new Money("100.50");
-    public static final Product PRODUCT = new Product(PRODUCT_ID, PRODUCT_NAME, PRICE, true);
-    public static final Product CHEAP_PRODUCT =
-            new Product(new ProductId(), new ProductName("Mouse"), new Money("10.00"), true);
     public static final Quantity QUANTITY = new Quantity(2);
     public static final Money SHIPPING_COST = new Money("15.00");
-    /** Total of one item with {@link #PRODUCT} and {@link #QUANTITY}, plus {@link #SHIPPING_COST}. */
+    /** Total of one item with a valid product and {@link #QUANTITY}, plus {@link #SHIPPING_COST}. */
     public static final Money TOTAL_AMOUNT = new Money("216.00");
     public static final LocalDate PAST_DELIVERY_DATE = LocalDate.of(2025, 1, 15);
     public static final OffsetDateTime PLACED_AT = OffsetDateTime.of(2025, 1, 10, 12, 0, 0, 0, ZoneOffset.UTC);
@@ -72,7 +67,7 @@ public final class OrderTestDataBuilder {
     /** Draft with one item, shipping, billing and payment method, ready to be placed. */
     public static Order completeDraft() {
         Order order = Order.draft(CUSTOMER_ID);
-        order.addItem(PRODUCT, QUANTITY);
+        order.addItem(validProduct().build(), QUANTITY);
         order.changeShipping(SHIPPING, SHIPPING_COST, tomorrow());
         order.changeBilling(BILLING);
         order.changePaymentMethod(PaymentMethod.CREDIT_CARD);
