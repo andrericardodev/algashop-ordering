@@ -67,8 +67,9 @@ public final class ErrorMessages {
     public static final String VALIDATION_ERROR_TOTAL_AMOUNT_IS_NULL = "TotalAmount cannot be null";
     public static final String VALIDATION_ERROR_TOTAL_ITEMS_IS_NULL = "TotalItems cannot be null";
     public static final String VALIDATION_ERROR_SHIPPING_COST_IS_NULL = "ShippingCost cannot be null";
-    public static final String VALIDATION_ERROR_SHIPPING_INFO_IS_NULL = "ShippingInfo cannot be null";
-    public static final String VALIDATION_ERROR_BILLING_INFO_IS_NULL = "BillingInfo cannot be null";
+    public static final String VALIDATION_ERROR_SHIPPING_IS_NULL = "Shipping cannot be null";
+    public static final String VALIDATION_ERROR_RECIPIENT_IS_NULL = "Recipient cannot be null";
+    public static final String VALIDATION_ERROR_BILLING_IS_NULL = "Billing cannot be null";
     public static final String VALIDATION_ERROR_PAYMENT_METHOD_IS_NULL = "PaymentMethod cannot be null";
     public static final String VALIDATION_ERROR_ORDER_STATUS_IS_NULL = "OrderStatus cannot be null";
     public static final String VALIDATION_ERROR_ORDER_ITEMS_IS_NULL = "OrderItems cannot be null";
@@ -85,9 +86,11 @@ public final class ErrorMessages {
     public static final String ERROR_ORDER_NOT_EDITABLE = "Order %s is %s and can only be edited while DRAFT";
     public static final String ERROR_ORDER_ITEM_NOT_FOUND = "Order %s does not contain item %s";
     public static final String ERROR_ORDER_WITHOUT_ITEMS = "Order %s cannot be placed without items";
-    public static final String ERROR_ORDER_WITHOUT_SHIPPING = "Order %s cannot be placed without shipping info";
-    public static final String ERROR_ORDER_WITHOUT_BILLING = "Order %s cannot be placed without billing info";
+    public static final String ERROR_ORDER_WITHOUT_SHIPPING = "Order %s cannot be placed without shipping";
+    public static final String ERROR_ORDER_WITHOUT_BILLING = "Order %s cannot be placed without billing";
     public static final String ERROR_ORDER_WITHOUT_PAYMENT_METHOD =
             "Order %s cannot be placed without payment method";
+    public static final String ERROR_ORDER_WITH_EXPECTED_DELIVERY_DATE_IN_PAST =
+            "Order %s cannot be placed with an expected delivery date in the past";
 
 }

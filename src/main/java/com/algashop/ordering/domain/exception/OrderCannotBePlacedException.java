@@ -2,6 +2,7 @@ package com.algashop.ordering.domain.exception;
 
 import com.algashop.ordering.domain.valueobject.id.OrderId;
 
+import static com.algashop.ordering.domain.exception.ErrorMessages.ERROR_ORDER_WITH_EXPECTED_DELIVERY_DATE_IN_PAST;
 import static com.algashop.ordering.domain.exception.ErrorMessages.ERROR_ORDER_WITHOUT_BILLING;
 import static com.algashop.ordering.domain.exception.ErrorMessages.ERROR_ORDER_WITHOUT_ITEMS;
 import static com.algashop.ordering.domain.exception.ErrorMessages.ERROR_ORDER_WITHOUT_PAYMENT_METHOD;
@@ -27,6 +28,10 @@ public class OrderCannotBePlacedException extends DomainException {
 
     public static OrderCannotBePlacedException withoutPaymentMethod(OrderId orderId) {
         return new OrderCannotBePlacedException(ERROR_ORDER_WITHOUT_PAYMENT_METHOD, orderId);
+    }
+
+    public static OrderCannotBePlacedException withExpectedDeliveryDateInPast(OrderId orderId) {
+        return new OrderCannotBePlacedException(ERROR_ORDER_WITH_EXPECTED_DELIVERY_DATE_IN_PAST, orderId);
     }
 
 }

@@ -3,6 +3,7 @@ package com.algashop.ordering.domain.exception;
 import com.algashop.ordering.domain.valueobject.id.OrderId;
 import org.junit.jupiter.api.Test;
 
+import static com.algashop.ordering.domain.exception.ErrorMessages.ERROR_ORDER_WITH_EXPECTED_DELIVERY_DATE_IN_PAST;
 import static com.algashop.ordering.domain.exception.ErrorMessages.ERROR_ORDER_WITHOUT_BILLING;
 import static com.algashop.ordering.domain.exception.ErrorMessages.ERROR_ORDER_WITHOUT_ITEMS;
 import static com.algashop.ordering.domain.exception.ErrorMessages.ERROR_ORDER_WITHOUT_PAYMENT_METHOD;
@@ -39,6 +40,13 @@ class OrderCannotBePlacedExceptionTest {
         assertThat(OrderCannotBePlacedException.withoutPaymentMethod(ORDER_ID))
                 .isInstanceOf(DomainException.class)
                 .hasMessage(ERROR_ORDER_WITHOUT_PAYMENT_METHOD, ORDER_ID);
+    }
+
+    @Test
+    void shouldDescribeOrderWithExpectedDeliveryDateInPast() {
+        assertThat(OrderCannotBePlacedException.withExpectedDeliveryDateInPast(ORDER_ID))
+                .isInstanceOf(DomainException.class)
+                .hasMessage(ERROR_ORDER_WITH_EXPECTED_DELIVERY_DATE_IN_PAST, ORDER_ID);
     }
 
 }

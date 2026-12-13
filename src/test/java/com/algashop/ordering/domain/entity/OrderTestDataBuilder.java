@@ -1,14 +1,16 @@
 package com.algashop.ordering.domain.entity;
 
-import com.algashop.ordering.domain.valueobject.BillingInfo;
+import com.algashop.ordering.domain.valueobject.Billing;
 import com.algashop.ordering.domain.valueobject.id.CustomerId;
 import com.algashop.ordering.domain.valueobject.Document;
+import com.algashop.ordering.domain.valueobject.Email;
 import com.algashop.ordering.domain.valueobject.FullName;
 import com.algashop.ordering.domain.valueobject.Money;
 import com.algashop.ordering.domain.valueobject.id.OrderId;
 import com.algashop.ordering.domain.valueobject.Phone;
 import com.algashop.ordering.domain.valueobject.Quantity;
-import com.algashop.ordering.domain.valueobject.ShippingInfo;
+import com.algashop.ordering.domain.valueobject.Recipient;
+import com.algashop.ordering.domain.valueobject.Shipping;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -34,18 +36,18 @@ public final class OrderTestDataBuilder {
     public static final OffsetDateTime PAID_AT = PLACED_AT.plusHours(1);
     public static final OffsetDateTime READY_AT = PLACED_AT.plusDays(1);
     public static final OffsetDateTime CANCELED_AT = PLACED_AT.plusDays(2);
-    public static final ShippingInfo SHIPPING =
-            new ShippingInfo(new FullName("John", "Doe"), new Document("255-08-0578"), new Phone("478-256-2504"),
-                    validAddress().build());
-    public static final BillingInfo BILLING =
-            new BillingInfo(new FullName("Jane", "Doe"), new Document("255-08-0579"), new Phone("478-256-2505"),
-                    validAddress().build());
-    public static final ShippingInfo OTHER_SHIPPING =
-            new ShippingInfo(new FullName("Mary", "Smith"), new Document("255-08-0580"), new Phone("478-256-2506"),
-                    validAddress().number("999").build());
-    public static final BillingInfo OTHER_BILLING =
-            new BillingInfo(new FullName("Mary", "Smith"), new Document("255-08-0580"), new Phone("478-256-2506"),
-                    validAddress().number("999").build());
+    public static final Recipient RECIPIENT =
+            new Recipient(new FullName("John", "Doe"), new Document("255-08-0578"), new Phone("478-256-2504"));
+    /** Shipping of a restored order, whose delivery date has already passed. */
+    public static final Shipping PAST_SHIPPING =
+            new Shipping(RECIPIENT, validAddress().build(), SHIPPING_COST, PAST_DELIVERY_DATE);
+    public static final Billing BILLING =
+            new Billing(new Recipient(new FullName("Jane", "Doe"), new Document("255-08-0579"),
+                    new Phone("478-256-2505")), new Email("jane.doe@email.com"), validAddress().build());
+    public static final Recipient OTHER_RECIPIENT =
+            new Recipient(new FullName("Mary", "Smith"), new Document("255-08-0580"), new Phone("478-256-2506"));
+    public static final Billing OTHER_BILLING =
+            new Billing(OTHER_RECIPIENT, new Email("mary.smith@email.com"), validAddress().number("999").build());
 
     private OrderTestDataBuilder() {
     }
@@ -59,6 +61,11 @@ public final class OrderTestDataBuilder {
         return today().plusDays(1);
     }
 
+    /** Shipping to be delivered tomorrow. */
+    public static Shipping.ShippingBuilder validShipping() {
+        return PAST_SHIPPING.toBuilder().expectedDeliveryDate(tomorrow());
+    }
+
     public static OrderItem.BrandNewOrderItemBuilder brandNewItem() {
         return OrderItem.brandNew().orderId(ORDER_ID).productId(PRODUCT_ID).productName(PRODUCT_NAME).price(PRICE)
                 .quantity(QUANTITY);
@@ -68,7 +75,7 @@ public final class OrderTestDataBuilder {
     public static Order completeDraft() {
         Order order = Order.draft(CUSTOMER_ID);
         order.addItem(validProduct().build(), QUANTITY);
-        order.changeShipping(SHIPPING, SHIPPING_COST, tomorrow());
+        order.changeShipping(validShipping().build());
         order.changeBilling(BILLING);
         order.changePaymentMethod(PaymentMethod.CREDIT_CARD);
         return order;
@@ -84,10 +91,8 @@ public final class OrderTestDataBuilder {
                 .id(ORDER_ID)
                 .customerId(CUSTOMER_ID)
                 .totalAmount(TOTAL_AMOUNT)
-                .shippingCost(SHIPPING_COST)
                 .totalItems(QUANTITY)
-                .expectedDeliveryDate(PAST_DELIVERY_DATE)
-                .shipping(SHIPPING)
+                .shipping(PAST_SHIPPING)
                 .billing(BILLING)
                 .paymentMethod(PaymentMethod.CREDIT_CARD)
                 .status(status)

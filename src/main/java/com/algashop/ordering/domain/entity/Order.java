@@ -4,7 +4,7 @@ import com.algashop.ordering.domain.exception.OrderCannotBePlacedException;
 import com.algashop.ordering.domain.exception.OrderItemNotFoundException;
 import com.algashop.ordering.domain.exception.OrderNotEditableException;
 import com.algashop.ordering.domain.exception.OrderStatusCannotBeChangedException;
-import com.algashop.ordering.domain.valueobject.BillingInfo;
+import com.algashop.ordering.domain.valueobject.Billing;
 import com.algashop.ordering.domain.valueobject.id.CustomerId;
 import com.algashop.ordering.domain.valueobject.Money;
 import com.algashop.ordering.domain.valueobject.id.OrderId;
@@ -12,7 +12,7 @@ import com.algashop.ordering.domain.valueobject.id.OrderItemId;
 import com.algashop.ordering.domain.valueobject.id.ProductId;
 import com.algashop.ordering.domain.valueobject.Product;
 import com.algashop.ordering.domain.valueobject.Quantity;
-import com.algashop.ordering.domain.valueobject.ShippingInfo;
+import com.algashop.ordering.domain.valueobject.Shipping;
 import lombok.Builder;
 
 import java.time.LocalDate;
@@ -30,39 +30,35 @@ public class Order {
     private OrderId id;
     private CustomerId customerId;
     private Money totalAmount;
-    private Money shippingCost;
     private Quantity totalItems;
     private OffsetDateTime placedAt;
     private OffsetDateTime paidAt;
     private OffsetDateTime readyAt;
     private OffsetDateTime canceledAt;
-    private LocalDate expectedDeliveryDate;
-    private ShippingInfo shipping;
-    private BillingInfo billing;
+    private Shipping shipping;
+    private Billing billing;
     private PaymentMethod paymentMethod;
     private OrderStatus status;
     private List<OrderItem> items;
 
     public static Order draft(CustomerId customerId) {
-        return new Order(new OrderId(), customerId, Money.ZERO, Money.ZERO, Quantity.ZERO, null, null, null, null,
-                null, null, null, null, OrderStatus.DRAFT, List.of());
+        return new Order(new OrderId(), customerId, Money.ZERO, Quantity.ZERO, null, null, null, null,
+                null, null, null, OrderStatus.DRAFT, List.of());
     }
 
     @Builder(builderClassName = "ExistingOrderBuilder", builderMethodName = "existing")
-    private Order(OrderId id, CustomerId customerId, Money totalAmount, Money shippingCost, Quantity totalItems,
+    private Order(OrderId id, CustomerId customerId, Money totalAmount, Quantity totalItems,
                   OffsetDateTime placedAt, OffsetDateTime paidAt, OffsetDateTime readyAt, OffsetDateTime canceledAt,
-                  LocalDate expectedDeliveryDate, ShippingInfo shipping, BillingInfo billing,
-                  PaymentMethod paymentMethod, OrderStatus status, List<OrderItem> items) {
+                  Shipping shipping, Billing billing, PaymentMethod paymentMethod, OrderStatus status,
+                  List<OrderItem> items) {
         this.setId(id);
         this.setCustomerId(customerId);
         this.setTotalAmount(totalAmount);
-        this.setShippingCost(shippingCost);
         this.setTotalItems(totalItems);
         this.setPlacedAt(placedAt);
         this.setPaidAt(paidAt);
         this.setReadyAt(readyAt);
         this.setCanceledAt(canceledAt);
-        this.setExpectedDeliveryDate(expectedDeliveryDate);
         this.setShipping(shipping);
         this.setBilling(billing);
         this.setPaymentMethod(paymentMethod);
@@ -93,9 +89,9 @@ public class Order {
         this.recalculateTotals();
     }
 
-    public void changeBilling(BillingInfo billing) {
+    public void changeBilling(Billing billing) {
         this.verifyIfEditable();
-        Objects.requireNonNull(billing, VALIDATION_ERROR_BILLING_INFO_IS_NULL);
+        Objects.requireNonNull(billing, VALIDATION_ERROR_BILLING_IS_NULL);
         this.setBilling(billing);
     }
 
@@ -105,22 +101,20 @@ public class Order {
         this.setPaymentMethod(paymentMethod);
     }
 
-    public void changeShipping(ShippingInfo shipping, Money shippingCost, LocalDate expectedDeliveryDate) {
+    public void changeShipping(Shipping shipping) {
         this.verifyIfEditable();
-        Objects.requireNonNull(shipping, VALIDATION_ERROR_SHIPPING_INFO_IS_NULL);
-        Objects.requireNonNull(shippingCost, VALIDATION_ERROR_SHIPPING_COST_IS_NULL);
-        Objects.requireNonNull(expectedDeliveryDate, VALIDATION_ERROR_EXPECTED_DELIVERY_DATE_IS_NULL);
-        if (expectedDeliveryDate.isBefore(LocalDate.now(ZoneOffset.UTC))) {
+        Objects.requireNonNull(shipping, VALIDATION_ERROR_SHIPPING_IS_NULL);
+        if (isDeliveryDateInPast(shipping)) {
             throw new IllegalArgumentException(VALIDATION_ERROR_EXPECTED_DELIVERY_DATE_IN_PAST);
         }
         this.setShipping(shipping);
-        this.setShippingCost(shippingCost);
-        this.setExpectedDeliveryDate(expectedDeliveryDate);
         this.recalculateTotals();
     }
 
     public void place() {
         this.verifyIfReadyToBePlaced();
+        this.verifyIfStatusCanChangeTo(OrderStatus.PLACED);
+        this.verifyIfDeliveryDateIsStillValid();
         this.changeStatus(OrderStatus.PLACED);
         this.setPlacedAt(OffsetDateTime.now(ZoneOffset.UTC));
     }
@@ -216,6 +210,21 @@ public class Order {
         }
     }
 
+    /** A draft may be placed long after its shipping was chosen. */
+    private void verifyIfDeliveryDateIsStillValid() {
+        if (isDeliveryDateInPast(this.shipping())) {
+            throw OrderCannotBePlacedException.withExpectedDeliveryDateInPast(this.id());
+        }
+    }
+
+    private static boolean isDeliveryDateInPast(Shipping shipping) {
+        return shipping.isExpectedBefore(LocalDate.now(ZoneOffset.UTC));
+    }
+
+    private Money shippingCost() {
+        return this.shipping() == null ? Money.ZERO : this.shipping().cost();
+    }
+
     private void recalculateTotals() {
         this.setTotalItems(this.items.stream().map(OrderItem::quantity).reduce(Quantity.ZERO, Quantity::add));
         this.setTotalAmount(this.items.stream().map(OrderItem::totalAmount).reduce(this.shippingCost(), Money::add));
@@ -231,10 +240,6 @@ public class Order {
 
     public Money totalAmount() {
         return totalAmount;
-    }
-
-    public Money shippingCost() {
-        return shippingCost;
     }
 
     public Quantity totalItems() {
@@ -257,15 +262,11 @@ public class Order {
         return canceledAt;
     }
 
-    public LocalDate expectedDeliveryDate() {
-        return expectedDeliveryDate;
-    }
-
-    public ShippingInfo shipping() {
+    public Shipping shipping() {
         return shipping;
     }
 
-    public BillingInfo billing() {
+    public Billing billing() {
         return billing;
     }
 
@@ -296,11 +297,6 @@ public class Order {
         this.totalAmount = totalAmount;
     }
 
-    private void setShippingCost(Money shippingCost) {
-        Objects.requireNonNull(shippingCost, VALIDATION_ERROR_SHIPPING_COST_IS_NULL);
-        this.shippingCost = shippingCost;
-    }
-
     private void setTotalItems(Quantity totalItems) {
         Objects.requireNonNull(totalItems, VALIDATION_ERROR_TOTAL_ITEMS_IS_NULL);
         this.totalItems = totalItems;
@@ -322,15 +318,11 @@ public class Order {
         this.canceledAt = canceledAt;
     }
 
-    private void setExpectedDeliveryDate(LocalDate expectedDeliveryDate) {
-        this.expectedDeliveryDate = expectedDeliveryDate;
-    }
-
-    private void setShipping(ShippingInfo shipping) {
+    private void setShipping(Shipping shipping) {
         this.shipping = shipping;
     }
 
-    private void setBilling(BillingInfo billing) {
+    private void setBilling(Billing billing) {
         this.billing = billing;
     }
 
