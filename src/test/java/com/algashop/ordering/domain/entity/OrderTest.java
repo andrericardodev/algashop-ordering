@@ -1,7 +1,7 @@
 package com.algashop.ordering.domain.entity;
 
 import com.algashop.ordering.domain.exception.OrderCannotBePlacedException;
-import com.algashop.ordering.domain.exception.OrderItemNotFoundException;
+import com.algashop.ordering.domain.exception.OrderDoesNotContainOrderItemException;
 import com.algashop.ordering.domain.exception.OrderCannotBeEditedException;
 import com.algashop.ordering.domain.exception.OrderStatusCannotBeChangedException;
 import com.algashop.ordering.domain.exception.ProductOutOfStockException;
@@ -217,45 +217,6 @@ class OrderTest {
         }
 
         @Test
-        void shouldRemoveOnlyGivenItemAndRecalculateTotals() {
-            Order order = completeDraft();
-            order.addItem(cheapProduct().build(), new Quantity(3));
-            OrderItem first = order.items().get(0);
-            OrderItem second = order.items().get(1);
-
-            order.removeItem(first.id());
-
-            assertThat(order.items()).containsExactly(second);
-            assertThat(order.totalItems()).isEqualTo(new Quantity(3));
-            assertThat(order.totalAmount()).isEqualTo(new Money("45.00"));
-        }
-
-        @Test
-        void shouldKeepOnlyShippingCostWhenLastItemIsRemoved() {
-            Order order = completeDraft();
-
-            order.removeItem(order.items().get(0).id());
-
-            assertThat(order.items()).isEmpty();
-            assertThat(order.totalItems()).isEqualTo(Quantity.ZERO);
-            assertThat(order.totalAmount()).isEqualTo(SHIPPING_COST);
-        }
-
-        @Test
-        void shouldKeepStateWhenItemToRemoveIsInvalid() {
-            Order order = completeDraft();
-            OrderItemId unknownId = new OrderItemId();
-
-            assertThatExceptionOfType(OrderItemNotFoundException.class)
-                    .isThrownBy(() -> order.removeItem(unknownId))
-                    .withMessage(ERROR_ORDER_ITEM_NOT_FOUND, order.id(), unknownId);
-            assertThatExceptionOfType(NullPointerException.class)
-                    .isThrownBy(() -> order.removeItem(null))
-                    .withMessage(VALIDATION_ERROR_ID_IS_NULL);
-            assertThat(order.items()).hasSize(1);
-        }
-
-        @Test
         void shouldChangeOnlyGivenItemQuantityAndRecalculateTotals() {
             Order order = completeDraft();
             order.addItem(cheapProduct().build(), new Quantity(3));
@@ -277,9 +238,9 @@ class OrderTest {
             OrderItemId itemId = order.items().get(0).id();
             OrderItemId unknownId = new OrderItemId();
 
-            assertThatExceptionOfType(OrderItemNotFoundException.class)
+            assertThatExceptionOfType(OrderDoesNotContainOrderItemException.class)
                     .isThrownBy(() -> order.changeItemQuantity(unknownId, QUANTITY))
-                    .withMessage(ERROR_ORDER_ITEM_NOT_FOUND, order.id(), unknownId);
+                    .withMessage(ERROR_ORDER_DOES_NOT_CONTAIN_ORDER_ITEM, order.id(), unknownId);
             assertThatExceptionOfType(NullPointerException.class)
                     .isThrownBy(() -> order.changeItemQuantity(null, QUANTITY))
                     .withMessage(VALIDATION_ERROR_ID_IS_NULL);
@@ -383,8 +344,6 @@ class OrderTest {
             Order order = existingOrder(status).build();
             OrderItemId itemId = order.items().get(0).id();
 
-            assertThatExceptionOfType(OrderCannotBeEditedException.class)
-                    .isThrownBy(() -> order.removeItem(itemId));
             assertThatExceptionOfType(OrderCannotBeEditedException.class)
                     .isThrownBy(() -> order.changeItemQuantity(itemId, QUANTITY));
             assertThatExceptionOfType(OrderCannotBeEditedException.class)

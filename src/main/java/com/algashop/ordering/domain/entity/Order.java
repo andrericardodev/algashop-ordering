@@ -1,7 +1,7 @@
 package com.algashop.ordering.domain.entity;
 
 import com.algashop.ordering.domain.exception.OrderCannotBePlacedException;
-import com.algashop.ordering.domain.exception.OrderItemNotFoundException;
+import com.algashop.ordering.domain.exception.OrderDoesNotContainOrderItemException;
 import com.algashop.ordering.domain.exception.OrderCannotBeEditedException;
 import com.algashop.ordering.domain.exception.OrderStatusCannotBeChangedException;
 import com.algashop.ordering.domain.valueobject.Billing;
@@ -78,14 +78,16 @@ public class Order {
     }
 
     public void removeItem(OrderItemId orderItemId) {
+        Objects.requireNonNull(orderItemId, VALIDATION_ERROR_ID_IS_NULL);
         this.verifyIfChangeable();
-        this.items.remove(this.findItem(orderItemId));
+        this.items.remove(this.findOrderItem(orderItemId));
         this.recalculateTotals();
     }
 
     public void changeItemQuantity(OrderItemId orderItemId, Quantity quantity) {
         this.verifyIfChangeable();
-        this.findItem(orderItemId).changeQuantity(quantity);
+        Objects.requireNonNull(orderItemId, VALIDATION_ERROR_ID_IS_NULL);
+        this.findOrderItem(orderItemId).changeQuantity(quantity);
         this.recalculateTotals();
     }
 
@@ -170,12 +172,11 @@ public class Order {
                 .findFirst();
     }
 
-    private OrderItem findItem(OrderItemId orderItemId) {
-        Objects.requireNonNull(orderItemId, VALIDATION_ERROR_ID_IS_NULL);
+    private OrderItem findOrderItem(OrderItemId orderItemId) {
         return this.items.stream()
                 .filter(item -> item.id().equals(orderItemId))
                 .findFirst()
-                .orElseThrow(() -> new OrderItemNotFoundException(this.id(), orderItemId));
+                .orElseThrow(() -> new OrderDoesNotContainOrderItemException(this.id(), orderItemId));
     }
 
     private void verifyIfChangeable() {
