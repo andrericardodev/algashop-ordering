@@ -83,7 +83,7 @@ public final class ErrorMessages {
 
     public static final String ERROR_ORDER_STATUS_CANNOT_BE_CHANGED =
             "Order %s status cannot be changed from %s to %s";
-    public static final String ERROR_ORDER_NOT_EDITABLE = "Order %s is %s and can only be edited while DRAFT";
+    public static final String ERROR_ORDER_CANNOT_BE_EDITED = "Order %s with status %s cannot be edited";
     public static final String ERROR_ORDER_ITEM_NOT_FOUND = "Order %s does not contain item %s";
     public static final String ERROR_ORDER_WITHOUT_ITEMS = "Order %s cannot be placed without items";
     public static final String ERROR_ORDER_WITHOUT_SHIPPING = "Order %s cannot be placed without shipping";

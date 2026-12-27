@@ -2,7 +2,7 @@ package com.algashop.ordering.domain.entity;
 
 import com.algashop.ordering.domain.exception.OrderCannotBePlacedException;
 import com.algashop.ordering.domain.exception.OrderItemNotFoundException;
-import com.algashop.ordering.domain.exception.OrderNotEditableException;
+import com.algashop.ordering.domain.exception.OrderCannotBeEditedException;
 import com.algashop.ordering.domain.exception.OrderStatusCannotBeChangedException;
 import com.algashop.ordering.domain.exception.ProductOutOfStockException;
 import com.algashop.ordering.domain.valueobject.Money;
@@ -383,19 +383,49 @@ class OrderTest {
             Order order = existingOrder(status).build();
             OrderItemId itemId = order.items().get(0).id();
 
-            assertThatExceptionOfType(OrderNotEditableException.class)
+            assertThatExceptionOfType(OrderCannotBeEditedException.class)
                     .isThrownBy(() -> order.removeItem(itemId));
-            assertThatExceptionOfType(OrderNotEditableException.class)
+            assertThatExceptionOfType(OrderCannotBeEditedException.class)
                     .isThrownBy(() -> order.changeItemQuantity(itemId, QUANTITY));
-            assertThatExceptionOfType(OrderNotEditableException.class)
+            assertThatExceptionOfType(OrderCannotBeEditedException.class)
                     .isThrownBy(() -> order.addItem(validProduct().build(), QUANTITY))
-                    .withMessage(ERROR_ORDER_NOT_EDITABLE, order.id(), status);
-            assertThatExceptionOfType(OrderNotEditableException.class)
+                    .withMessage(ERROR_ORDER_CANNOT_BE_EDITED, order.id(), status);
+            assertThatExceptionOfType(OrderCannotBeEditedException.class)
                     .isThrownBy(() -> order.changeBilling(BILLING));
-            assertThatExceptionOfType(OrderNotEditableException.class)
+            assertThatExceptionOfType(OrderCannotBeEditedException.class)
                     .isThrownBy(() -> order.changePaymentMethod(PaymentMethod.GATEWAY_BALANCE));
-            assertThatExceptionOfType(OrderNotEditableException.class)
+            assertThatExceptionOfType(OrderCannotBeEditedException.class)
                     .isThrownBy(() -> order.changeShipping(validShipping().build()));
+        }
+
+        @Test
+        void shouldKeepStateWhenEditingAfterBeingPlaced() {
+            Order order = completeDraft();
+            order.place();
+            Shipping shipping = order.shipping();
+            Money totalAmount = order.totalAmount();
+
+            assertThatExceptionOfType(OrderCannotBeEditedException.class)
+                    .isThrownBy(() -> order.addItem(validProduct().build(), QUANTITY))
+                    .withMessage(ERROR_ORDER_CANNOT_BE_EDITED, order.id(), OrderStatus.PLACED);
+            assertThatExceptionOfType(OrderCannotBeEditedException.class)
+                    .isThrownBy(() -> order.changeShipping(validShipping().cost(new Money("99.00")).build()));
+            assertThatExceptionOfType(OrderCannotBeEditedException.class)
+                    .isThrownBy(() -> order.changeBilling(OTHER_BILLING));
+            assertThat(order.isPlaced()).isTrue();
+            assertThat(order.shipping()).isEqualTo(shipping);
+            assertThat(order.billing()).isEqualTo(BILLING);
+            assertThat(order.totalAmount()).isEqualTo(totalAmount);
+        }
+
+        @Test
+        void shouldRejectInvalidArgumentOnlyAfterCheckingStatus() {
+            Order order = existingOrder(OrderStatus.CANCELED).build();
+
+            assertThatExceptionOfType(OrderCannotBeEditedException.class)
+                    .isThrownBy(() -> order.changeBilling(null));
+            assertThatExceptionOfType(OrderCannotBeEditedException.class)
+                    .isThrownBy(() -> order.changeItemQuantity(null, QUANTITY));
         }
     }
 

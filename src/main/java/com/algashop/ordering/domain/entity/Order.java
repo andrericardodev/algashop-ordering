@@ -2,7 +2,7 @@ package com.algashop.ordering.domain.entity;
 
 import com.algashop.ordering.domain.exception.OrderCannotBePlacedException;
 import com.algashop.ordering.domain.exception.OrderItemNotFoundException;
-import com.algashop.ordering.domain.exception.OrderNotEditableException;
+import com.algashop.ordering.domain.exception.OrderCannotBeEditedException;
 import com.algashop.ordering.domain.exception.OrderStatusCannotBeChangedException;
 import com.algashop.ordering.domain.valueobject.Billing;
 import com.algashop.ordering.domain.valueobject.id.CustomerId;
@@ -68,7 +68,7 @@ public class Order {
 
     /** Adding a product already in the order increases its item quantity and updates it to the given name and price. */
     public void addItem(Product product, Quantity quantity) {
-        this.verifyIfEditable();
+        this.verifyIfChangeable();
         Objects.requireNonNull(product, VALIDATION_ERROR_PRODUCT_IS_NULL);
         product.checkOutOfStock();
         this.findItemByProduct(product.id()).ifPresentOrElse(
@@ -78,31 +78,31 @@ public class Order {
     }
 
     public void removeItem(OrderItemId orderItemId) {
-        this.verifyIfEditable();
+        this.verifyIfChangeable();
         this.items.remove(this.findItem(orderItemId));
         this.recalculateTotals();
     }
 
     public void changeItemQuantity(OrderItemId orderItemId, Quantity quantity) {
-        this.verifyIfEditable();
+        this.verifyIfChangeable();
         this.findItem(orderItemId).changeQuantity(quantity);
         this.recalculateTotals();
     }
 
     public void changeBilling(Billing billing) {
-        this.verifyIfEditable();
+        this.verifyIfChangeable();
         Objects.requireNonNull(billing, VALIDATION_ERROR_BILLING_IS_NULL);
         this.setBilling(billing);
     }
 
     public void changePaymentMethod(PaymentMethod paymentMethod) {
-        this.verifyIfEditable();
+        this.verifyIfChangeable();
         Objects.requireNonNull(paymentMethod, VALIDATION_ERROR_PAYMENT_METHOD_IS_NULL);
         this.setPaymentMethod(paymentMethod);
     }
 
     public void changeShipping(Shipping shipping) {
-        this.verifyIfEditable();
+        this.verifyIfChangeable();
         Objects.requireNonNull(shipping, VALIDATION_ERROR_SHIPPING_IS_NULL);
         if (isDeliveryDateInPast(shipping)) {
             throw new IllegalArgumentException(VALIDATION_ERROR_EXPECTED_DELIVERY_DATE_IN_PAST);
@@ -178,9 +178,9 @@ public class Order {
                 .orElseThrow(() -> new OrderItemNotFoundException(this.id(), orderItemId));
     }
 
-    private void verifyIfEditable() {
+    private void verifyIfChangeable() {
         if (!this.isDraft()) {
-            throw new OrderNotEditableException(this.id(), this.status());
+            throw new OrderCannotBeEditedException(this.id(), this.status());
         }
     }
 
