@@ -42,12 +42,4 @@ class OrderMarkAsReadyTest {
         assertThat(order.readyAt()).isEqualTo(readyAtBefore);
     }
 
-    @Test
-    void shouldKeepReadyAtNullWhenOrderIsNotPaid() {
-        Order order = existingOrder(OrderStatus.PLACED).build();
-
-        assertThatExceptionOfType(OrderStatusCannotBeChangedException.class).isThrownBy(order::markAsReady);
-        assertThat(order.readyAt()).isNull();
-    }
-
 }

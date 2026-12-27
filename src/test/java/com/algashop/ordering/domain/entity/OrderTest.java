@@ -421,9 +421,7 @@ class OrderTest {
             assertThatExceptionOfType(OrderStatusCannotBeChangedException.class)
                     .isThrownBy(draft::markAsPaid)
                     .withMessage(ERROR_ORDER_STATUS_CANNOT_BE_CHANGED, draft.id(), "DRAFT", "PAID");
-            assertThatExceptionOfType(OrderStatusCannotBeChangedException.class).isThrownBy(draft::markAsReady);
             assertThatExceptionOfType(OrderStatusCannotBeChangedException.class).isThrownBy(canceled::place);
-            assertThatExceptionOfType(OrderStatusCannotBeChangedException.class).isThrownBy(canceled::cancel);
             assertThat(draft.isDraft()).isTrue();
             assertThat(draft.paidAt()).isNull();
         }

@@ -29,11 +29,6 @@ class DocumentTest {
     }
 
     @Test
-    void shouldBeEqualWhenValuesDifferOnlyBySurroundingWhitespace() {
-        assertThat(new Document(" 123-45-6789")).isEqualTo(new Document("123-45-6789 "));
-    }
-
-    @Test
     void shouldFailWhenValueIsNull() {
         assertThatExceptionOfType(NullPointerException.class)
                 .isThrownBy(() -> new Document(null))

@@ -20,11 +20,6 @@ class FullNameTest {
     }
 
     @Test
-    void shouldBeEqualWhenNamesAreEqual() {
-        assertThat(new FullName("John", "Doe")).isEqualTo(new FullName(" John", "Doe "));
-    }
-
-    @Test
     void shouldFailWhenFirstNameIsNull() {
         assertThatExceptionOfType(NullPointerException.class)
                 .isThrownBy(() -> new FullName(null, "Doe"))

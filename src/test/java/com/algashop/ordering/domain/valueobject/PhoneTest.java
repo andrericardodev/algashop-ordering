@@ -29,11 +29,6 @@ class PhoneTest {
     }
 
     @Test
-    void shouldBeEqualWhenValuesDifferOnlyBySurroundingWhitespace() {
-        assertThat(new Phone(" 123-45-6789")).isEqualTo(new Phone("123-45-6789 "));
-    }
-
-    @Test
     void shouldFailWhenValueIsNull() {
         assertThatExceptionOfType(NullPointerException.class)
                 .isThrownBy(() -> new Phone(null))

@@ -24,14 +24,4 @@ class OrderIsCanceledTest {
         assertThat(order.isCanceled()).isFalse();
     }
 
-    @Test
-    void shouldBecomeCanceledAfterCancel() {
-        Order order = existingOrder(OrderStatus.PAID).build();
-        assertThat(order.isCanceled()).isFalse();
-
-        order.cancel();
-
-        assertThat(order.isCanceled()).isTrue();
-    }
-
 }

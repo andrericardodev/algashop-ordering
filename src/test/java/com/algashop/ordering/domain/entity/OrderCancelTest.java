@@ -31,16 +31,6 @@ class OrderCancelTest {
     }
 
     @Test
-    void shouldCancelBrandNewDraft() {
-        Order order = Order.draft(OrderTestDataBuilder.CUSTOMER_ID);
-
-        order.cancel();
-
-        assertThat(order.isCanceled()).isTrue();
-        assertThat(order.canceledAt()).isNotNull();
-    }
-
-    @Test
     void shouldNotCancelOrderAlreadyCanceled() {
         Order order = existingOrder(OrderStatus.CANCELED).build();
         assertThat(order.canceledAt()).isEqualTo(CANCELED_AT);

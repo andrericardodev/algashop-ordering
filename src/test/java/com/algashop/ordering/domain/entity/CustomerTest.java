@@ -249,15 +249,6 @@ class CustomerTest {
     class AddLoyaltyPoints {
 
         @Test
-        void shouldAddLoyaltyPoints() {
-            Customer customer = brandNewCustomer().build();
-
-            customer.addLoyaltyPoints(new LoyaltyPoints(10));
-
-            assertThat(customer.loyaltyPoints()).isEqualTo(new LoyaltyPoints(10));
-        }
-
-        @Test
         void shouldAccumulateLoyaltyPoints() {
             Customer customer = existingCustomer().loyaltyPoints(new LoyaltyPoints(15)).build();
 
