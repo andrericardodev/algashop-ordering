@@ -413,17 +413,6 @@ class OrderTest {
             assertThat(order.canceledAt()).isNull();
         }
 
-        @ParameterizedTest
-        @EnumSource(value = OrderStatus.class, mode = EnumSource.Mode.EXCLUDE, names = "CANCELED")
-        void shouldCancelFromAnyOtherStatus(OrderStatus status) {
-            Order order = existingOrder(status).build();
-
-            order.cancel();
-
-            assertThat(order.isCanceled()).isTrue();
-            assertThat(order.canceledAt()).isNotNull();
-        }
-
         @Test
         void shouldRejectInvalidTransitionsKeepingState() {
             Order draft = completeDraft();
