@@ -20,7 +20,7 @@ import java.util.Set;
 
 import static com.algashop.ordering.domain.model.exception.ErrorMessages.*;
 
-public class ShoppingCart {
+public class ShoppingCart implements AggregateRoot<ShoppingCartId> {
     private ShoppingCartId id;
     private CustomerId customerId;
     private Money totalAmount;
@@ -119,6 +119,7 @@ public class ShoppingCart {
         this.setTotalItems(this.items.stream().map(ShoppingCartItem::quantity).reduce(Quantity.ZERO, Quantity::add));
     }
 
+    @Override
     public ShoppingCartId id() {
         return id;
     }

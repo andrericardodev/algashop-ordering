@@ -26,7 +26,7 @@ import java.util.Optional;
 
 import static com.algashop.ordering.domain.model.exception.ErrorMessages.*;
 
-public class Order {
+public class Order implements AggregateRoot<OrderId> {
     private OrderId id;
     private CustomerId customerId;
     private Money totalAmount;
@@ -231,6 +231,7 @@ public class Order {
         this.setTotalAmount(this.items.stream().map(OrderItem::totalAmount).reduce(this.shippingCost(), Money::add));
     }
 
+    @Override
     public OrderId id() {
         return id;
     }
