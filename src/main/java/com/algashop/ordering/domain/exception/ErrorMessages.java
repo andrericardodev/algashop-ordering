@@ -77,6 +77,12 @@ public final class ErrorMessages {
     public static final String VALIDATION_ERROR_EXPECTED_DELIVERY_DATE_IN_PAST =
             "ExpectedDeliveryDate cannot be in the past";
 
+    public static final String VALIDATION_ERROR_SHOPPING_CART_ID_IS_NULL = "ShoppingCartId cannot be null";
+    public static final String VALIDATION_ERROR_SHOPPING_CART_ITEM_ID_IS_NULL = "ShoppingCartItemId cannot be null";
+    public static final String VALIDATION_ERROR_SHOPPING_CART_ITEMS_IS_NULL = "ShoppingCartItems cannot be null";
+    public static final String VALIDATION_ERROR_CREATED_AT_IS_NULL = "CreatedAt cannot be null";
+    public static final String VALIDATION_ERROR_AVAILABLE_IS_NULL = "Available cannot be null";
+
     public static final String ERROR_CUSTOMER_ARCHIVED = "Customer is archived and cannot be changed";
 
     public static final String ERROR_PRODUCT_OUT_OF_STOCK = "Product %s is out of stock";
@@ -92,5 +98,11 @@ public final class ErrorMessages {
             "Order %s cannot be placed without payment method";
     public static final String ERROR_ORDER_WITH_EXPECTED_DELIVERY_DATE_IN_PAST =
             "Order %s cannot be placed with an expected delivery date in the past";
+
+    public static final String ERROR_SHOPPING_CART_DOES_NOT_CONTAIN_ITEM = "Shopping cart %s does not contain item %s";
+    public static final String ERROR_SHOPPING_CART_DOES_NOT_CONTAIN_PRODUCT =
+            "Shopping cart %s does not contain product %s";
+    public static final String ERROR_SHOPPING_CART_ITEM_INCOMPATIBLE_PRODUCT =
+            "Shopping cart item %s is not compatible with product %s";
 
 }

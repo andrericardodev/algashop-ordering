@@ -205,7 +205,7 @@ class OrderTest {
 
             assertThatExceptionOfType(ProductOutOfStockException.class)
                     .isThrownBy(() -> order.addItem(outOfStock, QUANTITY))
-                    .withMessage(ERROR_PRODUCT_OUT_OF_STOCK, PRODUCT_ID);
+                    .withMessage(ERROR_PRODUCT_OUT_OF_STOCK, OUT_OF_STOCK_PRODUCT_ID);
             assertThatExceptionOfType(NullPointerException.class)
                     .isThrownBy(() -> order.addItem(null, QUANTITY))
                     .withMessage(VALIDATION_ERROR_PRODUCT_IS_NULL);

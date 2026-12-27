@@ -47,6 +47,6 @@ class ProductTest {
 
         assertThatExceptionOfType(ProductOutOfStockException.class)
                 .isThrownBy(product::checkOutOfStock)
-                .withMessage(ERROR_PRODUCT_OUT_OF_STOCK, PRODUCT_ID);
+                .withMessage(ERROR_PRODUCT_OUT_OF_STOCK, OUT_OF_STOCK_PRODUCT_ID);
     }
 }
