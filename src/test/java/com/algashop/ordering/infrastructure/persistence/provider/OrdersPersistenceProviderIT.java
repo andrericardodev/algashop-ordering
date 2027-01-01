@@ -163,6 +163,20 @@ class OrdersPersistenceProviderIT {
         }
     }
 
+    /** Runs outside the test transaction, which would hide a failure to load the lazy items. */
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void shouldFindOrderWithItemsWhenCallerHasNoTransaction() {
+        Order order = completeDraft();
+        persistenceProvider.add(order);
+        try {
+            assertThat(persistenceProvider.ofId(order.id()))
+                    .hasValueSatisfying(found -> assertThat(found.items()).isEqualTo(order.items()));
+        } finally {
+            persistenceRepository.deleteById(order.id().toLong());
+        }
+    }
+
     private void inNewTransaction(Runnable action) {
         TransactionTemplate template = new TransactionTemplate(transactionManager);
         template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
