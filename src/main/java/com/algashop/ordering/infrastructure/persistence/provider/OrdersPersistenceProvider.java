@@ -5,9 +5,11 @@ import com.algashop.ordering.domain.model.repository.Orders;
 import com.algashop.ordering.domain.model.valueobject.id.OrderId;
 import com.algashop.ordering.infrastructure.persistence.assembler.OrderPersistenceEntityAssembler;
 import com.algashop.ordering.infrastructure.persistence.disassembler.OrderPersistenceEntityDisassembler;
+import com.algashop.ordering.infrastructure.persistence.entity.OrderPersistenceEntity;
 import com.algashop.ordering.infrastructure.persistence.repository.OrderPersistenceEntityRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
@@ -27,9 +29,14 @@ public class OrdersPersistenceProvider implements Orders {
         return persistenceRepository.existsById(orderId.toLong());
     }
 
+    /** Merges into the stored entity, when there is one, to keep the properties the domain does not know about. */
     @Override
+    @Transactional
     public void add(Order aggregateRoot) {
-        persistenceRepository.save(OrderPersistenceEntityAssembler.fromDomain(aggregateRoot));
+        OrderPersistenceEntity entity = persistenceRepository.findById(aggregateRoot.id().toLong())
+                .map(existing -> OrderPersistenceEntityAssembler.merge(existing, aggregateRoot))
+                .orElseGet(() -> OrderPersistenceEntityAssembler.fromDomain(aggregateRoot));
+        persistenceRepository.save(entity);
     }
 
     @Override
