@@ -1,20 +1,14 @@
 package com.algashop.ordering.infrastructure.persistence.provider;
 
 import com.algashop.ordering.domain.model.entity.Order;
-import com.algashop.ordering.domain.model.entity.OrderStatus;
-import com.algashop.ordering.domain.model.entity.PaymentMethod;
 import com.algashop.ordering.domain.model.repository.Orders;
-import com.algashop.ordering.domain.model.valueobject.Money;
-import com.algashop.ordering.domain.model.valueobject.Quantity;
-import com.algashop.ordering.domain.model.valueobject.id.CustomerId;
 import com.algashop.ordering.domain.model.valueobject.id.OrderId;
 import com.algashop.ordering.infrastructure.persistence.assembler.OrderPersistenceEntityAssembler;
-import com.algashop.ordering.infrastructure.persistence.entity.OrderPersistenceEntity;
+import com.algashop.ordering.infrastructure.persistence.disassembler.OrderPersistenceEntityDisassembler;
 import com.algashop.ordering.infrastructure.persistence.repository.OrderPersistenceEntityRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.Optional;
 
 @Component
@@ -25,7 +19,7 @@ public class OrdersPersistenceProvider implements Orders {
 
     @Override
     public Optional<Order> ofId(OrderId orderId) {
-        return persistenceRepository.findById(orderId.toLong()).map(OrdersPersistenceProvider::toDomain);
+        return persistenceRepository.findById(orderId.toLong()).map(OrderPersistenceEntityDisassembler::toDomain);
     }
 
     @Override
@@ -41,23 +35,5 @@ public class OrdersPersistenceProvider implements Orders {
     @Override
     public long count() {
         return persistenceRepository.count();
-    }
-
-    // TODO: map items, shipping and billing once OrderPersistenceEntity supports them
-    private static Order toDomain(OrderPersistenceEntity entity) {
-        return Order.existing()
-                .id(new OrderId(entity.getId()))
-                .customerId(new CustomerId(entity.getCustomerId()))
-                .totalAmount(new Money(entity.getTotalAmount()))
-                .totalItems(new Quantity(entity.getTotalItems()))
-                .status(OrderStatus.valueOf(entity.getStatus()))
-                .paymentMethod(entity.getPaymentMethod() == null ? null
-                        : PaymentMethod.valueOf(entity.getPaymentMethod()))
-                .placedAt(entity.getPlacedAt())
-                .paidAt(entity.getPaidAt())
-                .canceledAt(entity.getCanceledAt())
-                .readyAt(entity.getReadyAt())
-                .items(List.of())
-                .build();
     }
 }
