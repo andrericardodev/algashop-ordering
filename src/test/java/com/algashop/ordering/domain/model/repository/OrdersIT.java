@@ -3,6 +3,7 @@ package com.algashop.ordering.domain.model.repository;
 import com.algashop.ordering.domain.model.entity.Order;
 import com.algashop.ordering.domain.model.entity.OrderStatus;
 import com.algashop.ordering.domain.model.valueobject.id.OrderId;
+import com.algashop.ordering.infrastructure.persistence.config.JpaAuditingConfig;
 import com.algashop.ordering.infrastructure.persistence.provider.OrdersPersistenceProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,7 +19,7 @@ import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.exi
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
-@Import(OrdersPersistenceProvider.class)
+@Import({OrdersPersistenceProvider.class, JpaAuditingConfig.class})
 class OrdersIT {
 
     @Autowired
