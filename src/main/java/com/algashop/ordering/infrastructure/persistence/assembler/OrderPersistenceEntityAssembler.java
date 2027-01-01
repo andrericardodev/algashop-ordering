@@ -1,6 +1,7 @@
 package com.algashop.ordering.infrastructure.persistence.assembler;
 
 import com.algashop.ordering.domain.model.entity.Order;
+import com.algashop.ordering.domain.model.entity.OrderItem;
 import com.algashop.ordering.domain.model.valueobject.Address;
 import com.algashop.ordering.domain.model.valueobject.Billing;
 import com.algashop.ordering.domain.model.valueobject.Recipient;
@@ -9,7 +10,13 @@ import com.algashop.ordering.infrastructure.persistence.embeddable.AddressEmbedd
 import com.algashop.ordering.infrastructure.persistence.embeddable.BillingEmbeddable;
 import com.algashop.ordering.infrastructure.persistence.embeddable.RecipientEmbeddable;
 import com.algashop.ordering.infrastructure.persistence.embeddable.ShippingEmbeddable;
+import com.algashop.ordering.infrastructure.persistence.entity.OrderItemPersistenceEntity;
 import com.algashop.ordering.infrastructure.persistence.entity.OrderPersistenceEntity;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public final class OrderPersistenceEntityAssembler {
 
@@ -20,9 +27,9 @@ public final class OrderPersistenceEntityAssembler {
     }
 
     /** Overwrites the state of the given entity with the order's and returns that same entity. */
-    // TODO: map items once OrderPersistenceEntity supports them
     public static OrderPersistenceEntity merge(OrderPersistenceEntity entity, Order order) {
         entity.setId(order.id().toLong());
+        entity.setVersion(order.version());
         entity.setCustomerId(order.customerId().value());
         entity.setTotalAmount(order.totalAmount().value());
         entity.setTotalItems(order.totalItems().value());
@@ -34,6 +41,28 @@ public final class OrderPersistenceEntityAssembler {
         entity.setReadyAt(order.readyAt());
         entity.setBilling(toEmbeddable(order.billing()));
         entity.setShipping(toEmbeddable(order.shipping()));
+        entity.replaceItems(mergeItems(entity.getItems(), order.items()));
+        return entity;
+    }
+
+    /** Reuses the entities of the items already stored, so they are updated instead of inserted again. */
+    private static List<OrderItemPersistenceEntity> mergeItems(List<OrderItemPersistenceEntity> entities,
+                                                               List<OrderItem> items) {
+        Map<Long, OrderItemPersistenceEntity> entitiesById = entities.stream()
+                .collect(Collectors.toMap(OrderItemPersistenceEntity::getId, Function.identity()));
+        return items.stream()
+                .map(item -> merge(
+                        entitiesById.getOrDefault(item.id().toLong(), new OrderItemPersistenceEntity()), item))
+                .toList();
+    }
+
+    private static OrderItemPersistenceEntity merge(OrderItemPersistenceEntity entity, OrderItem item) {
+        entity.setId(item.id().toLong());
+        entity.setProductId(item.productId().value());
+        entity.setProductName(item.productName().value());
+        entity.setPrice(item.price().value());
+        entity.setQuantity(item.quantity().value());
+        entity.setTotalAmount(item.totalAmount().value());
         return entity;
     }
 

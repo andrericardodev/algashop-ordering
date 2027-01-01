@@ -1,9 +1,11 @@
 package com.algashop.ordering.infrastructure.persistence.provider;
 
 import com.algashop.ordering.domain.model.entity.Order;
+import com.algashop.ordering.domain.model.entity.OrderItem;
 import com.algashop.ordering.domain.model.entity.OrderStatus;
 import com.algashop.ordering.domain.model.valueobject.id.OrderId;
 import com.algashop.ordering.infrastructure.persistence.config.JpaAuditingConfig;
+import com.algashop.ordering.infrastructure.persistence.entity.OrderItemPersistenceEntity;
 import com.algashop.ordering.infrastructure.persistence.entity.OrderPersistenceEntity;
 import com.algashop.ordering.infrastructure.persistence.repository.OrderPersistenceEntityRepository;
 import org.junit.jupiter.api.Test;
@@ -11,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.auditing.DateTimeProvider;
 import org.springframework.data.domain.AuditorAware;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -22,9 +25,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.brandNewItem;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.completeDraft;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.existingOrder;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -120,6 +125,39 @@ class OrdersPersistenceProviderIT {
             OrderPersistenceEntity saved = findEntity(order);
             assertThat(saved.getStatus()).isEqualTo("PAID");
             assertThat(saved.getCanceledAt()).isNull();
+        } finally {
+            persistenceRepository.deleteById(order.id().toLong());
+        }
+    }
+
+    @Test
+    void shouldDeleteRowOfRemovedItem() {
+        Order order = completeDraft();
+        addAs(CREATOR, CREATED_AT, order);
+        entityManager.clear();
+        OrderItem item = order.items().getFirst();
+        assertThat(entityManager.find(OrderItemPersistenceEntity.class, item.id().toLong())).isNotNull();
+
+        order.removeItem(item.id());
+        addAs(EDITOR, EDITED_AT, order);
+        entityManager.clear();
+
+        assertThat(entityManager.find(OrderItemPersistenceEntity.class, item.id().toLong())).isNull();
+    }
+
+    /** Runs outside the test transaction so that each {@code add} commits or rolls back on its own. */
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void shouldNotPersistOrderWhenItsItemsCannotBePersisted() {
+        OrderItem item = brandNewItem().build();
+        Order order = existingOrder().id(new OrderId()).items(List.of(item)).build();
+        Order orderWithDuplicatedItem = existingOrder().id(new OrderId()).items(List.of(item)).build();
+        persistenceProvider.add(order);
+        try {
+            assertThatThrownBy(() -> persistenceProvider.add(orderWithDuplicatedItem))
+                    .isInstanceOf(DataIntegrityViolationException.class);
+
+            assertThat(persistenceProvider.exists(orderWithDuplicatedItem.id())).isFalse();
         } finally {
             persistenceRepository.deleteById(order.id().toLong());
         }

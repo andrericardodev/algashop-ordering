@@ -28,6 +28,8 @@ import static com.algashop.ordering.domain.model.exception.ErrorMessages.*;
 
 public class Order implements AggregateRoot<OrderId> {
     private OrderId id;
+    /** Version of the stored order this one was loaded from. Null while it has not been stored. */
+    private Long version;
     private CustomerId customerId;
     private Money totalAmount;
     private Quantity totalItems;
@@ -42,16 +44,17 @@ public class Order implements AggregateRoot<OrderId> {
     private List<OrderItem> items;
 
     public static Order draft(CustomerId customerId) {
-        return new Order(new OrderId(), customerId, Money.ZERO, Quantity.ZERO, null, null, null, null,
+        return new Order(new OrderId(), null, customerId, Money.ZERO, Quantity.ZERO, null, null, null, null,
                 null, null, null, OrderStatus.DRAFT, List.of());
     }
 
     @Builder(builderClassName = "ExistingOrderBuilder", builderMethodName = "existing")
-    private Order(OrderId id, CustomerId customerId, Money totalAmount, Quantity totalItems,
+    private Order(OrderId id, Long version, CustomerId customerId, Money totalAmount, Quantity totalItems,
                   OffsetDateTime placedAt, OffsetDateTime paidAt, OffsetDateTime readyAt, OffsetDateTime canceledAt,
                   Shipping shipping, Billing billing, PaymentMethod paymentMethod, OrderStatus status,
                   List<OrderItem> items) {
         this.setId(id);
+        this.setVersion(version);
         this.setCustomerId(customerId);
         this.setTotalAmount(totalAmount);
         this.setTotalItems(totalItems);
@@ -236,6 +239,10 @@ public class Order implements AggregateRoot<OrderId> {
         return id;
     }
 
+    public Long version() {
+        return version;
+    }
+
     public CustomerId customerId() {
         return customerId;
     }
@@ -287,6 +294,10 @@ public class Order implements AggregateRoot<OrderId> {
     private void setId(OrderId id) {
         Objects.requireNonNull(id, VALIDATION_ERROR_ID_IS_NULL);
         this.id = id;
+    }
+
+    private void setVersion(Long version) {
+        this.version = version;
     }
 
     private void setCustomerId(CustomerId customerId) {

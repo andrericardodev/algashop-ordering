@@ -1,6 +1,7 @@
 package com.algashop.ordering.infrastructure.persistence.disassembler;
 
 import com.algashop.ordering.domain.model.entity.Order;
+import com.algashop.ordering.domain.model.entity.OrderItem;
 import com.algashop.ordering.domain.model.entity.OrderStatus;
 import com.algashop.ordering.domain.model.entity.PaymentMethod;
 import com.algashop.ordering.domain.model.valueobject.Address;
@@ -10,28 +11,30 @@ import com.algashop.ordering.domain.model.valueobject.Email;
 import com.algashop.ordering.domain.model.valueobject.FullName;
 import com.algashop.ordering.domain.model.valueobject.Money;
 import com.algashop.ordering.domain.model.valueobject.Phone;
+import com.algashop.ordering.domain.model.valueobject.ProductName;
 import com.algashop.ordering.domain.model.valueobject.Quantity;
 import com.algashop.ordering.domain.model.valueobject.Recipient;
 import com.algashop.ordering.domain.model.valueobject.Shipping;
 import com.algashop.ordering.domain.model.valueobject.ZipCode;
 import com.algashop.ordering.domain.model.valueobject.id.CustomerId;
 import com.algashop.ordering.domain.model.valueobject.id.OrderId;
+import com.algashop.ordering.domain.model.valueobject.id.OrderItemId;
+import com.algashop.ordering.domain.model.valueobject.id.ProductId;
 import com.algashop.ordering.infrastructure.persistence.embeddable.AddressEmbeddable;
 import com.algashop.ordering.infrastructure.persistence.embeddable.BillingEmbeddable;
 import com.algashop.ordering.infrastructure.persistence.embeddable.RecipientEmbeddable;
 import com.algashop.ordering.infrastructure.persistence.embeddable.ShippingEmbeddable;
+import com.algashop.ordering.infrastructure.persistence.entity.OrderItemPersistenceEntity;
 import com.algashop.ordering.infrastructure.persistence.entity.OrderPersistenceEntity;
-
-import java.util.List;
 
 public final class OrderPersistenceEntityDisassembler {
 
     private OrderPersistenceEntityDisassembler() {}
 
-    // TODO: map items once OrderPersistenceEntity supports them
     public static Order toDomain(OrderPersistenceEntity entity) {
         return Order.existing()
                 .id(new OrderId(entity.getId()))
+                .version(entity.getVersion())
                 .customerId(new CustomerId(entity.getCustomerId()))
                 .totalAmount(new Money(entity.getTotalAmount()))
                 .totalItems(new Quantity(entity.getTotalItems()))
@@ -44,7 +47,19 @@ public final class OrderPersistenceEntityDisassembler {
                 .readyAt(entity.getReadyAt())
                 .billing(toDomain(entity.getBilling()))
                 .shipping(toDomain(entity.getShipping()))
-                .items(List.of())
+                .items(entity.getItems().stream().map(OrderPersistenceEntityDisassembler::toDomain).toList())
+                .build();
+    }
+
+    private static OrderItem toDomain(OrderItemPersistenceEntity item) {
+        return OrderItem.existing()
+                .id(new OrderItemId(item.getId()))
+                .orderId(new OrderId(item.getOrder().getId()))
+                .productId(new ProductId(item.getProductId()))
+                .productName(new ProductName(item.getProductName()))
+                .price(new Money(item.getPrice()))
+                .quantity(new Quantity(item.getQuantity()))
+                .totalAmount(new Money(item.getTotalAmount()))
                 .build();
     }
 

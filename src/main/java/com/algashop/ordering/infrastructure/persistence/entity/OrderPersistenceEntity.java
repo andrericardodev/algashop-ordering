@@ -3,13 +3,17 @@ package com.algashop.ordering.infrastructure.persistence.entity;
 import com.algashop.ordering.infrastructure.persistence.embeddable.BillingEmbeddable;
 import com.algashop.ordering.infrastructure.persistence.embeddable.ShippingEmbeddable;
 import jakarta.persistence.AttributeOverride;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.EqualsAndHashCode;
@@ -24,6 +28,8 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -83,6 +89,13 @@ public class OrderPersistenceEntity {
     @AttributeOverride(name = "expectedDeliveryDate", column = @Column(name = "shipping_expected_delivery_date"))
     private ShippingEmbeddable shipping;
 
+    /** Changed only through {@link #replaceItems}. Ids are time-sorted, so ordering by them keeps the insertion order. */
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    @Setter(AccessLevel.NONE)
+    @Builder.Default
+    private List<OrderItemPersistenceEntity> items = new ArrayList<>();
+
     @CreatedBy
     @Column(updatable = false)
     private UUID createdByUserId;
@@ -95,4 +108,12 @@ public class OrderPersistenceEntity {
 
     @Version
     private Long version;
+
+    /** Keeps the same collection instance, which Hibernate requires to delete the removed items. */
+    public void replaceItems(List<OrderItemPersistenceEntity> newItems) {
+        List<OrderItemPersistenceEntity> replacement = List.copyOf(newItems);
+        replacement.forEach(item -> item.setOrder(this));
+        this.items.clear();
+        this.items.addAll(replacement);
+    }
 }

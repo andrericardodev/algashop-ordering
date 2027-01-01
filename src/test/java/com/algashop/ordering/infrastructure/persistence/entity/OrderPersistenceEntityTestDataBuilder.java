@@ -1,5 +1,6 @@
 package com.algashop.ordering.infrastructure.persistence.entity;
 
+import com.algashop.ordering.domain.model.valueobject.id.OrderItemId;
 import com.algashop.ordering.infrastructure.persistence.embeddable.AddressEmbeddable;
 import com.algashop.ordering.infrastructure.persistence.embeddable.BillingEmbeddable;
 import com.algashop.ordering.infrastructure.persistence.embeddable.RecipientEmbeddable;
@@ -12,6 +13,9 @@ import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.CUS
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.ORDER_ID;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.QUANTITY;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.TOTAL_AMOUNT;
+import static com.algashop.ordering.domain.model.valueobject.ProductTestDataBuilder.PRICE;
+import static com.algashop.ordering.domain.model.valueobject.ProductTestDataBuilder.PRODUCT_ID;
+import static com.algashop.ordering.domain.model.valueobject.ProductTestDataBuilder.PRODUCT_NAME;
 
 public final class OrderPersistenceEntityTestDataBuilder {
 
@@ -29,6 +33,17 @@ public final class OrderPersistenceEntityTestDataBuilder {
                 .paymentMethod("CREDIT_CARD")
                 .billing(validBilling())
                 .shipping(validShipping());
+    }
+
+    /** Item with the same values as the domain's. The order is set by {@link OrderPersistenceEntity#replaceItems}. */
+    public static OrderItemPersistenceEntity.OrderItemPersistenceEntityBuilder existingItem() {
+        return OrderItemPersistenceEntity.builder()
+                .id(new OrderItemId().toLong())
+                .productId(PRODUCT_ID.value())
+                .productName(PRODUCT_NAME.value())
+                .price(PRICE.value())
+                .quantity(QUANTITY.value())
+                .totalAmount(new BigDecimal("201.00"));
     }
 
     public static BillingEmbeddable validBilling() {

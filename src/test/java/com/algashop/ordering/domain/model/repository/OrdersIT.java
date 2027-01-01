@@ -2,6 +2,7 @@ package com.algashop.ordering.domain.model.repository;
 
 import com.algashop.ordering.domain.model.entity.Order;
 import com.algashop.ordering.domain.model.entity.OrderStatus;
+import com.algashop.ordering.domain.model.valueobject.Quantity;
 import com.algashop.ordering.domain.model.valueobject.id.OrderId;
 import com.algashop.ordering.infrastructure.persistence.config.JpaAuditingConfig;
 import com.algashop.ordering.infrastructure.persistence.provider.OrdersPersistenceProvider;
@@ -12,11 +13,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.CUSTOMER_ID;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.completeDraft;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.existingOrder;
+import static com.algashop.ordering.domain.model.valueobject.ProductTestDataBuilder.cheapProduct;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 @DataJpaTest
 @Import({OrdersPersistenceProvider.class, JpaAuditingConfig.class})
@@ -64,6 +68,55 @@ class OrdersIT {
     }
 
     @Test
+    void shouldAddChangeAndRemoveItemsOfOrderAlreadyAdded() {
+        Order order = completeDraft();
+        addAndClearContext(order);
+
+        order.addItem(cheapProduct().build(), new Quantity(1));
+        order.changeItemQuantity(order.items().getFirst().id(), new Quantity(5));
+        addAndClearContext(order);
+        assertThat(orders.ofId(order.id())).hasValueSatisfying(found -> assertSameState(found, order));
+
+        order.removeItem(order.items().getFirst().id());
+        addAndClearContext(order);
+        assertThat(orders.ofId(order.id())).hasValueSatisfying(found -> {
+            assertThat(found.items()).hasSize(1);
+            assertSameState(found, order);
+        });
+    }
+
+    @Test
+    void shouldRejectStaleOrderAndKeepItemsAddedMeanwhile() {
+        Order order = completeDraft();
+        addAndClearContext(order);
+        Order stale = orders.ofId(order.id()).orElseThrow();
+        entityManager.clear();
+
+        order.addItem(cheapProduct().build(), new Quantity(1));
+        addAndClearContext(order);
+        stale.changeItemQuantity(stale.items().getFirst().id(), new Quantity(5));
+
+        assertThatExceptionOfType(ObjectOptimisticLockingFailureException.class)
+                .isThrownBy(() -> orders.add(stale));
+        entityManager.clear();
+        assertThat(orders.ofId(order.id())).hasValueSatisfying(found -> assertSameState(found, order));
+    }
+
+    @Test
+    void shouldUpdateVersionOfAddedOrder() {
+        Order order = completeDraft();
+        assertThat(order.version()).isNull();
+
+        orders.add(order);
+        Long firstVersion = order.version();
+        assertThat(firstVersion).isNotNull();
+
+        order.place();
+        orders.add(order);
+        assertThat(order.version()).isGreaterThan(firstVersion);
+    }
+
+    @Test
     void shouldFindOnlyOrderWithGivenId() {
         Order order = Order.draft(CUSTOMER_ID);
         Order otherOrder = Order.draft(CUSTOMER_ID);
@@ -105,6 +158,7 @@ class OrdersIT {
 
     private static void assertSameState(Order actual, Order expected) {
         assertThat(actual.id()).isEqualTo(expected.id());
+        assertThat(actual.version()).isEqualTo(expected.version());
         assertThat(actual.customerId()).isEqualTo(expected.customerId());
         assertThat(actual.totalAmount()).isEqualTo(expected.totalAmount());
         assertThat(actual.totalItems()).isEqualTo(expected.totalItems());
@@ -116,5 +170,9 @@ class OrdersIT {
         assertThat(actual.canceledAt()).isEqualTo(expected.canceledAt());
         assertThat(actual.billing()).isEqualTo(expected.billing());
         assertThat(actual.shipping()).isEqualTo(expected.shipping());
+        // Items are equal by id, so their fields have to be compared one by one
+        assertThat(actual.items()).usingRecursiveFieldByFieldElementComparatorIgnoringFields("orderId")
+                .isEqualTo(expected.items());
+        assertThat(actual.items()).allSatisfy(item -> assertThat(item.orderId()).isEqualTo(actual.id()));
     }
 }
