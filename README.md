@@ -54,7 +54,9 @@ Para começar com o banco vazio, pare a aplicação e apague `~/ordering.mv.db`.
 ## Comandos
 
 ```bash
-./gradlew test        # testes + relatório de cobertura em build/reports/jacoco
-./gradlew bootRun     # sobe a aplicação
-./gradlew sonar       # análise no SonarQube (precisa de um servidor configurado)
+./gradlew check            # todos os testes (unitários e de integração)
+./gradlew test             # só testes unitários + relatório de cobertura em build/reports/jacoco
+./gradlew integrationTest  # só testes de integração (classes *IT)
+./gradlew bootRun          # sobe a aplicação
+./gradlew sonar            # análise no SonarQube (precisa de um servidor configurado)
 ```
