@@ -81,11 +81,12 @@ class OrderPersistenceEntityRepositoryIT {
         OffsetDateTime editedAt = createdAt.plusDays(1);
 
         auditAs(creator, createdAt);
-        saveAndReload(existingOrder().build());
+        OrderPersistenceEntity created = saveAndReload(existingOrder().build());
 
         auditAs(editor, editedAt);
-        // A new instance without audit fields, as the assembler creates from the domain
-        OrderPersistenceEntity updated = saveAndReload(existingOrder().status("PLACED").build());
+        // A new instance without audit fields. Without the version it would be inserted instead of updated
+        OrderPersistenceEntity updated = saveAndReload(
+                existingOrder().status("PLACED").version(created.getVersion()).build());
 
         assertThat(updated.getStatus()).isEqualTo("PLACED");
         assertThat(updated.getCreatedByUserId()).isEqualTo(creator);
