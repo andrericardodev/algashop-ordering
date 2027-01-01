@@ -97,4 +97,18 @@ class OrderPersistenceEntityAssemblerTest {
         assertThat(entity.getItems().getFirst()).isSameAs(itemBefore);
         assertThat(itemBefore.getQuantity()).isEqualTo(5);
     }
+
+    @Test
+    void shouldKeepOnlyRemainingItemEntityWhenMergingOrderWithRemovedItem() {
+        Order order = completeDraft();
+        order.addItem(cheapProduct().build(), new Quantity(1));
+        OrderPersistenceEntity entity = OrderPersistenceEntityAssembler.fromDomain(order);
+        assertThat(entity.getItems()).hasSize(2);
+        OrderItemPersistenceEntity remaining = entity.getItems().getLast();
+
+        order.removeItem(order.items().getFirst().id());
+        OrderPersistenceEntityAssembler.merge(entity, order);
+
+        assertThat(entity.getItems()).singleElement().isSameAs(remaining);
+    }
 }
