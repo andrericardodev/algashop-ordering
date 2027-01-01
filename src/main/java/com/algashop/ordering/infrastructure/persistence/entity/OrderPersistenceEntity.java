@@ -1,6 +1,10 @@
 package com.algashop.ordering.infrastructure.persistence.entity;
 
+import com.algashop.ordering.infrastructure.persistence.embeddable.BillingEmbeddable;
+import com.algashop.ordering.infrastructure.persistence.embeddable.ShippingEmbeddable;
+import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Id;
@@ -37,6 +41,7 @@ public class OrderPersistenceEntity {
     @Id
     @EqualsAndHashCode.Include
     private Long id;
+
     private UUID customerId;
     private BigDecimal totalAmount;
     private Integer totalItems;
@@ -46,13 +51,48 @@ public class OrderPersistenceEntity {
     private OffsetDateTime paidAt;
     private OffsetDateTime canceledAt;
     private OffsetDateTime readyAt;
+
+    @Embedded
+    @AttributeOverride(name = "recipient.firstName", column = @Column(name = "billing_recipient_first_name"))
+    @AttributeOverride(name = "recipient.lastName", column = @Column(name = "billing_recipient_last_name"))
+    @AttributeOverride(name = "recipient.document", column = @Column(name = "billing_recipient_document"))
+    @AttributeOverride(name = "recipient.phone", column = @Column(name = "billing_recipient_phone"))
+    @AttributeOverride(name = "email", column = @Column(name = "billing_email"))
+    @AttributeOverride(name = "address.street", column = @Column(name = "billing_address_street"))
+    @AttributeOverride(name = "address.number", column = @Column(name = "billing_address_number"))
+    @AttributeOverride(name = "address.complement", column = @Column(name = "billing_address_complement"))
+    @AttributeOverride(name = "address.neighborhood", column = @Column(name = "billing_address_neighborhood"))
+    @AttributeOverride(name = "address.city", column = @Column(name = "billing_address_city"))
+    @AttributeOverride(name = "address.state", column = @Column(name = "billing_address_state"))
+    @AttributeOverride(name = "address.zipCode", column = @Column(name = "billing_address_zip_code"))
+    private BillingEmbeddable billing;
+
+    @Embedded
+    @AttributeOverride(name = "recipient.firstName", column = @Column(name = "shipping_recipient_first_name"))
+    @AttributeOverride(name = "recipient.lastName", column = @Column(name = "shipping_recipient_last_name"))
+    @AttributeOverride(name = "recipient.document", column = @Column(name = "shipping_recipient_document"))
+    @AttributeOverride(name = "recipient.phone", column = @Column(name = "shipping_recipient_phone"))
+    @AttributeOverride(name = "address.street", column = @Column(name = "shipping_address_street"))
+    @AttributeOverride(name = "address.number", column = @Column(name = "shipping_address_number"))
+    @AttributeOverride(name = "address.complement", column = @Column(name = "shipping_address_complement"))
+    @AttributeOverride(name = "address.neighborhood", column = @Column(name = "shipping_address_neighborhood"))
+    @AttributeOverride(name = "address.city", column = @Column(name = "shipping_address_city"))
+    @AttributeOverride(name = "address.state", column = @Column(name = "shipping_address_state"))
+    @AttributeOverride(name = "address.zipCode", column = @Column(name = "shipping_address_zip_code"))
+    @AttributeOverride(name = "cost", column = @Column(name = "shipping_cost"))
+    @AttributeOverride(name = "expectedDeliveryDate", column = @Column(name = "shipping_expected_delivery_date"))
+    private ShippingEmbeddable shipping;
+
     @CreatedBy
     @Column(updatable = false)
     private UUID createdByUserId;
+
     @LastModifiedDate
     private OffsetDateTime lastModifiedAt;
+
     @LastModifiedBy
     private UUID lastModifiedByUserId;
+
     @Version
     private Long version;
 }

@@ -114,5 +114,7 @@ class OrdersIT {
         assertThat(actual.paidAt()).isEqualTo(expected.paidAt());
         assertThat(actual.readyAt()).isEqualTo(expected.readyAt());
         assertThat(actual.canceledAt()).isEqualTo(expected.canceledAt());
+        assertThat(actual.billing()).isEqualTo(expected.billing());
+        assertThat(actual.shipping()).isEqualTo(expected.shipping());
     }
 }

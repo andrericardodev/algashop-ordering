@@ -9,6 +9,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.CUSTOMER_ID;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.existingOrder;
+import static com.algashop.ordering.infrastructure.persistence.entity.OrderPersistenceEntityTestDataBuilder.validBilling;
+import static com.algashop.ordering.infrastructure.persistence.entity.OrderPersistenceEntityTestDataBuilder.validShipping;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class OrderPersistenceEntityAssemblerTest {
@@ -30,13 +32,17 @@ class OrderPersistenceEntityAssemblerTest {
         assertThat(entity.getPaidAt()).isEqualTo(order.paidAt());
         assertThat(entity.getReadyAt()).isEqualTo(order.readyAt());
         assertThat(entity.getCanceledAt()).isEqualTo(order.canceledAt());
+        assertThat(entity.getBilling()).isEqualTo(validBilling());
+        assertThat(entity.getShipping()).isEqualTo(validShipping());
     }
 
     @Test
-    void shouldConvertDraftWithoutPaymentMethod() {
+    void shouldConvertDraftWithoutOptionalFields() {
         OrderPersistenceEntity entity = OrderPersistenceEntityAssembler.fromDomain(Order.draft(CUSTOMER_ID));
 
         assertThat(entity.getPaymentMethod()).isNull();
+        assertThat(entity.getBilling()).isNull();
+        assertThat(entity.getShipping()).isNull();
     }
 
     @Test
@@ -52,5 +58,7 @@ class OrderPersistenceEntityAssemblerTest {
         assertThat(merged.getPaymentMethod()).isNull();
         assertThat(merged.getPlacedAt()).isNull();
         assertThat(merged.getPaidAt()).isNull();
+        assertThat(merged.getBilling()).isNull();
+        assertThat(merged.getShipping()).isNull();
     }
 }

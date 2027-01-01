@@ -1,6 +1,10 @@
 package com.algashop.ordering.infrastructure.persistence.repository;
 
 import com.algashop.ordering.infrastructure.persistence.config.JpaAuditingConfig;
+import com.algashop.ordering.infrastructure.persistence.embeddable.AddressEmbeddable;
+import com.algashop.ordering.infrastructure.persistence.embeddable.BillingEmbeddable;
+import com.algashop.ordering.infrastructure.persistence.embeddable.RecipientEmbeddable;
+import com.algashop.ordering.infrastructure.persistence.embeddable.ShippingEmbeddable;
 import com.algashop.ordering.infrastructure.persistence.entity.OrderPersistenceEntity;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +15,8 @@ import org.springframework.data.auditing.DateTimeProvider;
 import org.springframework.data.domain.AuditorAware;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -49,6 +55,27 @@ class OrderPersistenceEntityRepositoryIT {
             assertThat(saved.getStatus()).isEqualTo(entity.getStatus());
             assertThat(saved.getPaymentMethod()).isEqualTo(entity.getPaymentMethod());
         });
+    }
+
+    @Test
+    void shouldPersistBillingAndShippingInSeparateColumns() {
+        BillingEmbeddable billing = BillingEmbeddable.builder()
+                .recipient(new RecipientEmbeddable("Jane", "Doe", "255-08-0579", "478-256-2505"))
+                .email("jane.doe@email.com")
+                .address(new AddressEmbeddable("Bourbon Street", "1134", "Apt. 114", "North Ville", "York",
+                        "South California", "12345"))
+                .build();
+        ShippingEmbeddable shipping = ShippingEmbeddable.builder()
+                .recipient(new RecipientEmbeddable("John", "Smith", "255-08-0578", "478-256-2504"))
+                .address(new AddressEmbeddable("Main Street", "20", null, "Downtown", "Springfield", "Oregon", "54321"))
+                .cost(new BigDecimal("15.00"))
+                .expectedDeliveryDate(LocalDate.of(2025, 1, 15))
+                .build();
+
+        OrderPersistenceEntity saved = saveAndReload(existingOrder().billing(billing).shipping(shipping).build());
+
+        assertThat(saved.getBilling()).isEqualTo(billing);
+        assertThat(saved.getShipping()).isEqualTo(shipping);
     }
 
     @Test

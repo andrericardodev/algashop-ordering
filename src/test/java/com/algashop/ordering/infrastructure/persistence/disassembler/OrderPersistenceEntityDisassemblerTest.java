@@ -3,21 +3,30 @@ package com.algashop.ordering.infrastructure.persistence.disassembler;
 import com.algashop.ordering.domain.model.entity.Order;
 import com.algashop.ordering.domain.model.entity.OrderStatus;
 import com.algashop.ordering.domain.model.entity.PaymentMethod;
+import com.algashop.ordering.infrastructure.persistence.embeddable.BillingEmbeddable;
+import com.algashop.ordering.infrastructure.persistence.embeddable.ShippingEmbeddable;
 import com.algashop.ordering.infrastructure.persistence.entity.OrderPersistenceEntity;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.BILLING;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.CANCELED_AT;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.CUSTOMER_ID;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.ORDER_ID;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.PAID_AT;
+import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.PAST_SHIPPING;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.PLACED_AT;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.QUANTITY;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.READY_AT;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.TOTAL_AMOUNT;
+import static com.algashop.ordering.domain.model.exception.ErrorMessages.VALIDATION_ERROR_ADDRESS_IS_NULL;
+import static com.algashop.ordering.domain.model.exception.ErrorMessages.VALIDATION_ERROR_RECIPIENT_IS_NULL;
 import static com.algashop.ordering.infrastructure.persistence.entity.OrderPersistenceEntityTestDataBuilder.existingOrder;
+import static com.algashop.ordering.infrastructure.persistence.entity.OrderPersistenceEntityTestDataBuilder.validBilling;
+import static com.algashop.ordering.infrastructure.persistence.entity.OrderPersistenceEntityTestDataBuilder.validShipping;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 class OrderPersistenceEntityDisassemblerTest {
 
@@ -44,11 +53,14 @@ class OrderPersistenceEntityDisassemblerTest {
         assertThat(order.paidAt()).isEqualTo(PAID_AT);
         assertThat(order.readyAt()).isEqualTo(READY_AT);
         assertThat(order.canceledAt()).isEqualTo(CANCELED_AT);
+        assertThat(order.billing()).isEqualTo(BILLING);
+        assertThat(order.shipping()).isEqualTo(PAST_SHIPPING);
     }
 
     @Test
     void shouldConvertDraftWithoutOptionalFields() {
-        Order order = OrderPersistenceEntityDisassembler.toDomain(existingOrder().paymentMethod(null).build());
+        Order order = OrderPersistenceEntityDisassembler.toDomain(
+                existingOrder().paymentMethod(null).billing(null).shipping(null).build());
 
         assertThat(order.isDraft()).isTrue();
         assertThat(order.paymentMethod()).isNull();
@@ -56,5 +68,51 @@ class OrderPersistenceEntityDisassemblerTest {
         assertThat(order.paidAt()).isNull();
         assertThat(order.readyAt()).isNull();
         assertThat(order.canceledAt()).isNull();
+        assertThat(order.billing()).isNull();
+        assertThat(order.shipping()).isNull();
+    }
+
+    @Test
+    void shouldRejectBillingWithoutRecipient() {
+        BillingEmbeddable billing = validBilling();
+        billing.setRecipient(null);
+        OrderPersistenceEntity entity = existingOrder().billing(billing).build();
+
+        assertThatNullPointerException()
+                .isThrownBy(() -> OrderPersistenceEntityDisassembler.toDomain(entity))
+                .withMessage(VALIDATION_ERROR_RECIPIENT_IS_NULL);
+    }
+
+    @Test
+    void shouldRejectBillingWithoutAddress() {
+        BillingEmbeddable billing = validBilling();
+        billing.setAddress(null);
+        OrderPersistenceEntity entity = existingOrder().billing(billing).build();
+
+        assertThatNullPointerException()
+                .isThrownBy(() -> OrderPersistenceEntityDisassembler.toDomain(entity))
+                .withMessage(VALIDATION_ERROR_ADDRESS_IS_NULL);
+    }
+
+    @Test
+    void shouldRejectShippingWithoutRecipient() {
+        ShippingEmbeddable shipping = validShipping();
+        shipping.setRecipient(null);
+        OrderPersistenceEntity entity = existingOrder().shipping(shipping).build();
+
+        assertThatNullPointerException()
+                .isThrownBy(() -> OrderPersistenceEntityDisassembler.toDomain(entity))
+                .withMessage(VALIDATION_ERROR_RECIPIENT_IS_NULL);
+    }
+
+    @Test
+    void shouldRejectShippingWithoutAddress() {
+        ShippingEmbeddable shipping = validShipping();
+        shipping.setAddress(null);
+        OrderPersistenceEntity entity = existingOrder().shipping(shipping).build();
+
+        assertThatNullPointerException()
+                .isThrownBy(() -> OrderPersistenceEntityDisassembler.toDomain(entity))
+                .withMessage(VALIDATION_ERROR_ADDRESS_IS_NULL);
     }
 }
