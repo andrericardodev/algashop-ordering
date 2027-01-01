@@ -8,6 +8,7 @@ import com.algashop.ordering.domain.model.valueobject.Money;
 import com.algashop.ordering.domain.model.valueobject.Quantity;
 import com.algashop.ordering.domain.model.valueobject.id.CustomerId;
 import com.algashop.ordering.domain.model.valueobject.id.OrderId;
+import com.algashop.ordering.infrastructure.persistence.assembler.OrderPersistenceEntityAssembler;
 import com.algashop.ordering.infrastructure.persistence.entity.OrderPersistenceEntity;
 import com.algashop.ordering.infrastructure.persistence.repository.OrderPersistenceEntityRepository;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +35,7 @@ public class OrdersPersistenceProvider implements Orders {
 
     @Override
     public void add(Order aggregateRoot) {
-        persistenceRepository.save(toPersistence(aggregateRoot));
+        persistenceRepository.save(OrderPersistenceEntityAssembler.fromDomain(aggregateRoot));
     }
 
     @Override
@@ -43,21 +44,6 @@ public class OrdersPersistenceProvider implements Orders {
     }
 
     // TODO: map items, shipping and billing once OrderPersistenceEntity supports them
-    private static OrderPersistenceEntity toPersistence(Order order) {
-        return OrderPersistenceEntity.builder()
-                .id(order.id().toLong())
-                .customerId(order.customerId().value())
-                .totalAmount(order.totalAmount().value())
-                .totalItems(order.totalItems().value())
-                .status(order.status().name())
-                .paymentMethod(order.paymentMethod() == null ? null : order.paymentMethod().name())
-                .placedAt(order.placedAt())
-                .paidAt(order.paidAt())
-                .canceledAt(order.canceledAt())
-                .readyAt(order.readyAt())
-                .build();
-    }
-
     private static Order toDomain(OrderPersistenceEntity entity) {
         return Order.existing()
                 .id(new OrderId(entity.getId()))
