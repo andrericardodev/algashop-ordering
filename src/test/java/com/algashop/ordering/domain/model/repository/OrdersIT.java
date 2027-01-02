@@ -19,6 +19,10 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
+import java.time.OffsetDateTime;
+import java.time.Year;
+import java.util.List;
+
 import static com.algashop.ordering.domain.model.entity.CustomerTestDataBuilder.existingCustomer;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.CUSTOMER_ID;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.completeDraft;
@@ -150,6 +154,26 @@ class OrdersIT {
     }
 
     @Test
+    void shouldListOrdersPlacedByCustomerInYear() {
+        Order first = addOrderPlacedAt("2025-01-01T00:00:00Z", OrderStatus.PLACED, CUSTOMER_ID);
+        Order last = addOrderPlacedAt("2025-12-31T23:59:59.999999Z", OrderStatus.PAID, CUSTOMER_ID);
+        Order canceled = addOrderPlacedAt("2025-06-15T12:00:00Z", OrderStatus.CANCELED, CUSTOMER_ID);
+        addOrderPlacedAt("2024-12-31T23:59:59.999999Z", OrderStatus.PLACED, CUSTOMER_ID);
+        addOrderPlacedAt("2026-01-01T00:00:00Z", OrderStatus.PLACED, CUSTOMER_ID);
+        addAndClearContext(completeDraft());
+        CustomerId otherCustomerId = new CustomerId();
+        customers.add(existingCustomer().id(otherCustomerId).build());
+        Order ofOtherCustomer = addOrderPlacedAt("2025-06-15T12:00:00Z", OrderStatus.PLACED, otherCustomerId);
+
+        List<Order> found = orders.placedByCustomerInYear(CUSTOMER_ID, Year.of(2025));
+
+        assertThat(found).containsExactlyInAnyOrder(first, last, canceled);
+        assertThat(found).allSatisfy(order -> assertThat(order.items()).hasSize(1));
+        assertThat(orders.placedByCustomerInYear(otherCustomerId, Year.of(2025))).containsExactly(ofOtherCustomer);
+        assertThat(orders.placedByCustomerInYear(CUSTOMER_ID, Year.of(2023))).isEmpty();
+    }
+
+    @Test
     void shouldCheckIfOrderExists() {
         Order order = Order.draft(CUSTOMER_ID);
         assertThat(orders.exists(order.id())).isFalse();
@@ -168,6 +192,13 @@ class OrdersIT {
         addAndClearContext(Order.draft(CUSTOMER_ID));
 
         assertThat(orders.count()).isEqualTo(countBefore + 2);
+    }
+
+    private Order addOrderPlacedAt(String placedAt, OrderStatus status, CustomerId customerId) {
+        Order order = existingOrder(status).id(new OrderId()).customerId(customerId)
+                .placedAt(OffsetDateTime.parse(placedAt)).build();
+        addAndClearContext(order);
+        return order;
     }
 
     /** Clears the persistence context so the next read comes from the database, not from the first-level cache. */

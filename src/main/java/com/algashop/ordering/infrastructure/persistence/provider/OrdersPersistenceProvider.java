@@ -2,6 +2,7 @@ package com.algashop.ordering.infrastructure.persistence.provider;
 
 import com.algashop.ordering.domain.model.entity.Order;
 import com.algashop.ordering.domain.model.repository.Orders;
+import com.algashop.ordering.domain.model.valueobject.id.CustomerId;
 import com.algashop.ordering.domain.model.valueobject.id.OrderId;
 import com.algashop.ordering.infrastructure.persistence.assembler.OrderPersistenceEntityAssembler;
 import com.algashop.ordering.infrastructure.persistence.disassembler.OrderPersistenceEntityDisassembler;
@@ -16,6 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ReflectionUtils;
 
 import java.lang.reflect.Field;
+import java.time.OffsetDateTime;
+import java.time.Year;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -30,6 +35,17 @@ public class OrdersPersistenceProvider implements Orders {
     @Override
     public Optional<Order> ofId(OrderId orderId) {
         return persistenceRepository.findById(orderId.toLong()).map(OrderPersistenceEntityDisassembler::toDomain);
+    }
+
+    @Override
+    public List<Order> placedByCustomerInYear(CustomerId customerId, Year year) {
+        OffsetDateTime start = year.atDay(1).atStartOfDay().atOffset(ZoneOffset.UTC);
+        return persistenceRepository
+                .findByCustomer_IdAndPlacedAtGreaterThanEqualAndPlacedAtLessThan(
+                        customerId.value(), start, start.plusYears(1))
+                .stream()
+                .map(OrderPersistenceEntityDisassembler::toDomain)
+                .toList();
     }
 
     @Override
