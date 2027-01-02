@@ -1,6 +1,7 @@
 package com.algashop.ordering.domain.model.repository;
 
 import com.algashop.ordering.domain.model.entity.Customer;
+import com.algashop.ordering.domain.model.valueobject.Email;
 import com.algashop.ordering.domain.model.valueobject.FullName;
 import com.algashop.ordering.domain.model.valueobject.LoyaltyPoints;
 import com.algashop.ordering.domain.model.valueobject.id.CustomerId;
@@ -101,6 +102,18 @@ class CustomersIT {
         assertThat(customers.ofId(customer.id())).contains(customer);
         assertThat(customers.ofId(otherCustomer.id())).contains(otherCustomer);
         assertThat(customers.ofId(new CustomerId())).isEmpty();
+    }
+
+    @Test
+    void shouldFindOnlyCustomerWithGivenEmail() {
+        Customer customer = existingCustomer().email(new Email("jane.smith@email.com")).build();
+        Customer otherCustomer = existingCustomer().email(new Email("mary.jones@email.com")).build();
+        addAndClearContext(customer);
+        addAndClearContext(otherCustomer);
+
+        assertThat(customers.ofEmail(customer.email()))
+                .hasValueSatisfying(found -> assertSameState(found, customer));
+        assertThat(customers.ofEmail(new Email("unknown@email.com"))).isEmpty();
     }
 
     @Test

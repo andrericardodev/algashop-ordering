@@ -2,6 +2,7 @@ package com.algashop.ordering.infrastructure.persistence.provider;
 
 import com.algashop.ordering.domain.model.entity.Customer;
 import com.algashop.ordering.domain.model.repository.Customers;
+import com.algashop.ordering.domain.model.valueobject.Email;
 import com.algashop.ordering.domain.model.valueobject.id.CustomerId;
 import com.algashop.ordering.infrastructure.persistence.assembler.CustomerPersistenceEntityAssembler;
 import com.algashop.ordering.infrastructure.persistence.disassembler.CustomerPersistenceEntityDisassembler;
@@ -27,6 +28,11 @@ public class CustomersPersistenceProvider implements Customers {
     @Override
     public Optional<Customer> ofId(CustomerId customerId) {
         return persistenceRepository.findById(customerId.value()).map(CustomerPersistenceEntityDisassembler::toDomain);
+    }
+
+    @Override
+    public Optional<Customer> ofEmail(Email email) {
+        return persistenceRepository.findByEmail(email.value()).map(CustomerPersistenceEntityDisassembler::toDomain);
     }
 
     @Override
