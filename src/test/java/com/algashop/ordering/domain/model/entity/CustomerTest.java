@@ -39,6 +39,7 @@ class CustomerTest {
             Customer customer = brandNewCustomer().promotionNotificationsAllowed(false).build();
 
             assertThat(customer.id()).isNotNull();
+            assertThat(customer.version()).isNull();
             assertThat(customer.fullName()).isEqualTo(FULL_NAME);
             assertThat(customer.birthDate()).isEqualTo(BIRTH_DATE);
             assertThat(customer.email()).isEqualTo(EMAIL);
@@ -76,12 +77,14 @@ class CustomerTest {
 
             Customer customer = existingCustomer()
                     .id(id)
+                    .version(3L)
                     .archived(true)
                     .archivedAt(archivedAt)
                     .loyaltyPoints(loyaltyPoints)
                     .build();
 
             assertThat(customer.id()).isEqualTo(id);
+            assertThat(customer.version()).isEqualTo(3L);
             assertThat(customer.isPromotionNotificationsAllowed()).isTrue();
             assertThat(customer.isArchived()).isTrue();
             assertThat(customer.registeredAt()).isEqualTo(REGISTERED_AT);

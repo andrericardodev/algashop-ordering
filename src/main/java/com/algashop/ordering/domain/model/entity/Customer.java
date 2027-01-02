@@ -20,6 +20,8 @@ import static com.algashop.ordering.domain.model.exception.ErrorMessages.*;
 
 public class Customer implements AggregateRoot<CustomerId> {
     private CustomerId id;
+    /** Version of the stored customer this one was loaded from. Null while it has not been stored. */
+    private Long version;
     private FullName fullName;
     private BirthDate birthDate;
     private Email email;
@@ -36,17 +38,18 @@ public class Customer implements AggregateRoot<CustomerId> {
     private static Customer createBrandNew(FullName fullName, BirthDate birthDate, Email email, Phone phone,
                                            Document document, Boolean promotionNotificationsAllowed,
                                            Address address) {
-        return new Customer(new CustomerId(), fullName, birthDate, email, phone, document,
+        return new Customer(new CustomerId(), null, fullName, birthDate, email, phone, document,
                 promotionNotificationsAllowed, false, OffsetDateTime.now(ZoneOffset.UTC), null, LoyaltyPoints.ZERO,
                 address);
     }
 
     @Builder(builderClassName = "ExistingCustomerBuilder", builderMethodName = "existing")
-    private Customer(CustomerId id, FullName fullName, BirthDate birthDate, Email email, Phone phone,
-                     Document document, Boolean promotionNotificationsAllowed, Boolean archived,
+    private Customer(CustomerId id, Long version, FullName fullName, BirthDate birthDate, Email email,
+                     Phone phone, Document document, Boolean promotionNotificationsAllowed, Boolean archived,
                      OffsetDateTime registeredAt, OffsetDateTime archivedAt, LoyaltyPoints loyaltyPoints,
                      Address address) {
         this.setId(id);
+        this.setVersion(version);
         this.setFullName(fullName);
         this.setBirthDate(birthDate);
         this.setEmail(email);
@@ -122,6 +125,10 @@ public class Customer implements AggregateRoot<CustomerId> {
         return id;
     }
 
+    public Long version() {
+        return version;
+    }
+
     public FullName fullName() {
         return fullName;
     }
@@ -169,6 +176,10 @@ public class Customer implements AggregateRoot<CustomerId> {
     private void setId(CustomerId id) {
         Objects.requireNonNull(id, VALIDATION_ERROR_ID_IS_NULL);
         this.id = id;
+    }
+
+    private void setVersion(Long version) {
+        this.version = version;
     }
 
     private void setFullName(FullName fullName) {
