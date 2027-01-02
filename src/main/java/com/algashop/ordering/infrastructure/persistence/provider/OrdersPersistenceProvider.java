@@ -5,7 +5,9 @@ import com.algashop.ordering.domain.model.repository.Orders;
 import com.algashop.ordering.domain.model.valueobject.id.OrderId;
 import com.algashop.ordering.infrastructure.persistence.assembler.OrderPersistenceEntityAssembler;
 import com.algashop.ordering.infrastructure.persistence.disassembler.OrderPersistenceEntityDisassembler;
+import com.algashop.ordering.infrastructure.persistence.entity.CustomerPersistenceEntity;
 import com.algashop.ordering.infrastructure.persistence.entity.OrderPersistenceEntity;
+import com.algashop.ordering.infrastructure.persistence.repository.CustomerPersistenceEntityRepository;
 import com.algashop.ordering.infrastructure.persistence.repository.OrderPersistenceEntityRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -23,6 +25,7 @@ import java.util.Optional;
 public class OrdersPersistenceProvider implements Orders {
 
     private final OrderPersistenceEntityRepository persistenceRepository;
+    private final CustomerPersistenceEntityRepository customerPersistenceRepository;
 
     @Override
     public Optional<Order> ofId(OrderId orderId) {
@@ -38,9 +41,12 @@ public class OrdersPersistenceProvider implements Orders {
     @Override
     @Transactional
     public void add(Order aggregateRoot) {
+        // Only a reference, which does not query the customer. The foreign key rejects one that does not exist
+        CustomerPersistenceEntity customer =
+                customerPersistenceRepository.getReferenceById(aggregateRoot.customerId().value());
         OrderPersistenceEntity entity = persistenceRepository.findById(aggregateRoot.id().toLong())
-                .map(existing -> mergeIfNotStale(existing, aggregateRoot))
-                .orElseGet(() -> OrderPersistenceEntityAssembler.fromDomain(aggregateRoot));
+                .map(existing -> mergeIfNotStale(existing, aggregateRoot, customer))
+                .orElseGet(() -> OrderPersistenceEntityAssembler.fromDomain(aggregateRoot, customer));
         OrderPersistenceEntity saved = persistenceRepository.saveAndFlush(entity);
         updateVersion(aggregateRoot, saved.getVersion());
     }
@@ -51,11 +57,12 @@ public class OrdersPersistenceProvider implements Orders {
     }
 
     /** Hibernate only compares the version it has just read, so it misses orders loaded in an earlier transaction. */
-    private static OrderPersistenceEntity mergeIfNotStale(OrderPersistenceEntity existing, Order order) {
+    private static OrderPersistenceEntity mergeIfNotStale(OrderPersistenceEntity existing, Order order,
+                                                          CustomerPersistenceEntity customer) {
         if (!Objects.equals(existing.getVersion(), order.version())) {
             throw new ObjectOptimisticLockingFailureException(OrderPersistenceEntity.class, existing.getId());
         }
-        return OrderPersistenceEntityAssembler.merge(existing, order);
+        return OrderPersistenceEntityAssembler.merge(existing, order, customer);
     }
 
     /** Lets the same order be added again. Uses reflection because the domain must not expose a way to change it. */

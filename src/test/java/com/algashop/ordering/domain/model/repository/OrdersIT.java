@@ -3,9 +3,12 @@ package com.algashop.ordering.domain.model.repository;
 import com.algashop.ordering.domain.model.entity.Order;
 import com.algashop.ordering.domain.model.entity.OrderStatus;
 import com.algashop.ordering.domain.model.valueobject.Quantity;
+import com.algashop.ordering.domain.model.valueobject.id.CustomerId;
 import com.algashop.ordering.domain.model.valueobject.id.OrderId;
 import com.algashop.ordering.infrastructure.persistence.config.JpaAuditingConfig;
+import com.algashop.ordering.infrastructure.persistence.provider.CustomersPersistenceProvider;
 import com.algashop.ordering.infrastructure.persistence.provider.OrdersPersistenceProvider;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -13,8 +16,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
+import static com.algashop.ordering.domain.model.entity.CustomerTestDataBuilder.existingCustomer;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.CUSTOMER_ID;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.completeDraft;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.existingOrder;
@@ -23,14 +28,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 @DataJpaTest
-@Import({OrdersPersistenceProvider.class, JpaAuditingConfig.class})
+@Import({OrdersPersistenceProvider.class, CustomersPersistenceProvider.class, JpaAuditingConfig.class})
 class OrdersIT {
 
     @Autowired
     private Orders orders;
 
     @Autowired
+    private Customers customers;
+
+    @Autowired
     private TestEntityManager entityManager;
+
+    @BeforeEach
+    void addCustomerOfOrders() {
+        customers.add(existingCustomer().id(CUSTOMER_ID).build());
+        entityManager.clear();
+    }
 
     @ParameterizedTest
     @EnumSource(OrderStatus.class)
@@ -49,6 +63,13 @@ class OrdersIT {
         addAndClearContext(order);
 
         assertThat(orders.ofId(order.id())).hasValueSatisfying(found -> assertSameState(found, order));
+    }
+
+    @Test
+    void shouldRejectOrderOfUnknownCustomer() {
+        Order order = Order.draft(new CustomerId());
+
+        assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> orders.add(order));
     }
 
     @Test

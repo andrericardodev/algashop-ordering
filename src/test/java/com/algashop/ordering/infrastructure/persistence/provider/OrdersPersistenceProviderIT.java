@@ -8,6 +8,8 @@ import com.algashop.ordering.infrastructure.persistence.config.JpaAuditingConfig
 import com.algashop.ordering.infrastructure.persistence.entity.OrderItemPersistenceEntity;
 import com.algashop.ordering.infrastructure.persistence.entity.OrderPersistenceEntity;
 import com.algashop.ordering.infrastructure.persistence.repository.OrderPersistenceEntityRepository;
+import org.hibernate.Hibernate;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -29,6 +31,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static com.algashop.ordering.domain.model.entity.CustomerTestDataBuilder.existingCustomer;
+import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.CUSTOMER_ID;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.brandNewItem;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.completeDraft;
 import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.existingOrder;
@@ -38,7 +42,7 @@ import static org.mockito.Mockito.doReturn;
 
 /** Covers the persistence-only properties, which the domain does not expose. See OrdersIT for the repository contract. */
 @DataJpaTest
-@Import({OrdersPersistenceProvider.class, JpaAuditingConfig.class})
+@Import({OrdersPersistenceProvider.class, CustomersPersistenceProvider.class, JpaAuditingConfig.class})
 class OrdersPersistenceProviderIT {
 
     private static final UUID CREATOR = UUID.randomUUID();
@@ -48,6 +52,9 @@ class OrdersPersistenceProviderIT {
 
     @Autowired
     private OrdersPersistenceProvider persistenceProvider;
+
+    @Autowired
+    private CustomersPersistenceProvider customersPersistenceProvider;
 
     @Autowired
     private OrderPersistenceEntityRepository persistenceRepository;
@@ -63,6 +70,14 @@ class OrdersPersistenceProviderIT {
 
     @MockitoBean
     private DateTimeProvider auditingDateTimeProvider;
+
+    /** The customer may already be there, because the tests without a transaction do not roll it back. */
+    @BeforeEach
+    void addCustomerOfOrders() {
+        if (!customersPersistenceProvider.exists(CUSTOMER_ID)) {
+            customersPersistenceProvider.add(existingCustomer().id(CUSTOMER_ID).build());
+        }
+    }
 
     @Test
     void shouldFillAuditFieldsWhenAddingNewOrder() {
@@ -128,6 +143,18 @@ class OrdersPersistenceProviderIT {
         } finally {
             persistenceRepository.deleteById(order.id().toLong());
         }
+    }
+
+    @Test
+    void shouldNotLoadCustomerWhenReadingItsId() {
+        Order order = completeDraft();
+        addAs(CREATOR, CREATED_AT, order);
+        entityManager.clear();
+
+        OrderPersistenceEntity entity = findEntity(order);
+
+        assertThat(entity.getCustomerId()).isEqualTo(CUSTOMER_ID.value());
+        assertThat(Hibernate.isInitialized(entity.getCustomer())).isFalse();
     }
 
     @Test

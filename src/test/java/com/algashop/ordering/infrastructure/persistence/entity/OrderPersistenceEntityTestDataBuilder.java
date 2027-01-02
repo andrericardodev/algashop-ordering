@@ -16,6 +16,7 @@ import static com.algashop.ordering.domain.model.entity.OrderTestDataBuilder.TOT
 import static com.algashop.ordering.domain.model.valueobject.ProductTestDataBuilder.PRICE;
 import static com.algashop.ordering.domain.model.valueobject.ProductTestDataBuilder.PRODUCT_ID;
 import static com.algashop.ordering.domain.model.valueobject.ProductTestDataBuilder.PRODUCT_NAME;
+import static com.algashop.ordering.infrastructure.persistence.entity.CustomerPersistenceEntityTestDataBuilder.existingCustomer;
 
 public final class OrderPersistenceEntityTestDataBuilder {
 
@@ -26,7 +27,7 @@ public final class OrderPersistenceEntityTestDataBuilder {
     public static OrderPersistenceEntity.OrderPersistenceEntityBuilder existingOrder() {
         return OrderPersistenceEntity.builder()
                 .id(ORDER_ID.toLong())
-                .customerId(CUSTOMER_ID.value())
+                .customer(existingCustomer().id(CUSTOMER_ID.value()).build())
                 .totalAmount(TOTAL_AMOUNT.value())
                 .totalItems(QUANTITY.value())
                 .status("DRAFT")

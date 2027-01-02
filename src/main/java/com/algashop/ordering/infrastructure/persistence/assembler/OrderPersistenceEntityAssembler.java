@@ -10,6 +10,7 @@ import com.algashop.ordering.infrastructure.persistence.embeddable.AddressEmbedd
 import com.algashop.ordering.infrastructure.persistence.embeddable.BillingEmbeddable;
 import com.algashop.ordering.infrastructure.persistence.embeddable.RecipientEmbeddable;
 import com.algashop.ordering.infrastructure.persistence.embeddable.ShippingEmbeddable;
+import com.algashop.ordering.infrastructure.persistence.entity.CustomerPersistenceEntity;
 import com.algashop.ordering.infrastructure.persistence.entity.OrderItemPersistenceEntity;
 import com.algashop.ordering.infrastructure.persistence.entity.OrderPersistenceEntity;
 
@@ -22,15 +23,19 @@ public final class OrderPersistenceEntityAssembler {
 
     private OrderPersistenceEntityAssembler() {}
 
-    public static OrderPersistenceEntity fromDomain(Order order) {
-        return merge(new OrderPersistenceEntity(), order);
+    public static OrderPersistenceEntity fromDomain(Order order, CustomerPersistenceEntity customer) {
+        return merge(new OrderPersistenceEntity(), order, customer);
     }
 
-    /** Overwrites the state of the given entity with the order's and returns that same entity. */
-    public static OrderPersistenceEntity merge(OrderPersistenceEntity entity, Order order) {
+    /**
+     * Overwrites the state of the given entity with the order's and returns that same entity. The order only knows its
+     * customer's id, so the caller provides the customer's entity, which can be just a reference.
+     */
+    public static OrderPersistenceEntity merge(OrderPersistenceEntity entity, Order order,
+                                               CustomerPersistenceEntity customer) {
         entity.setId(order.id().toLong());
         entity.setVersion(order.version());
-        entity.setCustomerId(order.customerId().value());
+        entity.setCustomer(customer);
         entity.setTotalAmount(order.totalAmount().value());
         entity.setTotalItems(order.totalItems().value());
         entity.setStatus(order.status().name());
